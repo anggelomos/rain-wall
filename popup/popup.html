@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RainWall Settings</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>RainWall</h1>
+      <p>Manage websites to intercept</p>
+    </div>
+    
+    <div class="content">
+      <!-- Websites to Intercept Section -->
+      <div class="section">
+        <div class="add-website">
+          <input type="text" id="newWebsite" placeholder="Enter website (e.g., facebook.com)" maxlength="100">
+          <button id="addWebsite">Add</button>
+        </div>
+        
+        <div class="website-list">
+          <h3>Intercepted Websites:</h3>
+          <ul id="websiteList"></ul>
+        </div>
+      </div>
+      
+      <!-- Valid Subdomains Section -->
+      <div class="section">
+        <div class="add-website">
+          <input type="text" id="newSubdomain" placeholder="Enter subdomain (e.g., music.youtube.com)" maxlength="100">
+          <button id="addSubdomain">Add</button>
+        </div>
+        
+        <div class="website-list">
+          <h3>Valid Subdomains (Not Intercepted):</h3>
+          <ul id="subdomainList"></ul>
+        </div>
+      </div>
+      
+      <div class="actions">
+        <button id="resetDefaults" class="secondary">Reset to Defaults</button>
+        <button id="clearAll" class="danger">Clear All</button>
+      </div>
+    </div>
+    
+    <div class="footer">
+      <p>Changes are saved automatically</p>
+    </div>
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>
