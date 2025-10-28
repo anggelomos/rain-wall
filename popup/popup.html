@@ -9,33 +9,43 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>RainWall</h1>
-      <p>Manage websites to intercept</p>
+      <h3>RainWall</h3>
     </div>
     
     <div class="content">
+      <!-- Backend endpoint section -->
+      <div class="section">
+        <h3>Backend Endpoint</h3>
+        <div class="add-backend-endpoint">
+          <input type="text" id="backendEndpoint" placeholder="Enter backend endpoint (e.g., https://api.rainwall.com/v1/intercept)" maxlength="100">
+          <button id="addBackendEndpoint">Add</button>
+        </div>
+      </div>
+      
       <!-- Websites to Intercept Section -->
       <div class="section">
+        <h3>Websites to Intercept</h3>
         <div class="add-website">
           <input type="text" id="newWebsite" placeholder="Enter website (e.g., facebook.com)" maxlength="100">
           <button id="addWebsite">Add</button>
         </div>
         
         <div class="website-list">
-          <h3>Intercepted Websites:</h3>
+          
           <ul id="websiteList"></ul>
         </div>
       </div>
       
       <!-- Valid Subdomains Section -->
       <div class="section">
+        <h3>Valid Subdomains (Not Intercepted):</h3>
+
         <div class="add-website">
           <input type="text" id="newSubdomain" placeholder="Enter subdomain (e.g., music.youtube.com)" maxlength="100">
           <button id="addSubdomain">Add</button>
         </div>
         
         <div class="website-list">
-          <h3>Valid Subdomains (Not Intercepted):</h3>
           <ul id="subdomainList"></ul>
         </div>
       </div>

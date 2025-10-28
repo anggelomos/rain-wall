@@ -1,33 +1,49 @@
 // Default websites to intercept
 const DEFAULT_WEBSITES = [
-  'youtube.com',
-  'facebook.com',
-  'instagram.com',
-  'twitter.com',
-  'x.com',
-  'tiktok.com',
-  'reddit.com',
-  'twitch.com',
-  'twitch.tv',
+  "youtube.com",
+  "facebook.com",
+  "instagram.com",
+  "twitter.com",
+  "x.com",
+  "tiktok.com",
+  "reddit.com",
+  "twitch.com",
+  "twitch.tv",
+  "web.whatsapp.com",
 ];
 
 // Default valid subdomains that should NOT be intercepted
-const DEFAULT_VALID_SUBDOMAINS = [
-  'music.youtube.com',
+const DEFAULT_VALID_SUBDOMAINS = ["music.youtube.com"];
+
+const MOOD_OPTIONS = [
+  { emoji: "🙂", label: "Neutral" },
+  { emoji: "🙂", label: "Curioso" },
+  { emoji: "🤩", label: "Emocionado" },
+  { emoji: "😵‍💫", label: "Ansioso" },
+  { emoji: "🫡", label: "Enfocado" },
+  { emoji: "🥴", label: "Desregulado" },
 ];
+
+const DEFAULT_BREATHING_CYCLES = 3;
+const BREATH_COUNT_OPTIONS = [2, 3, 4, 5];
 
 // Store the current lists
 let websitesToIntercept = DEFAULT_WEBSITES;
 let validSubdomains = DEFAULT_VALID_SUBDOMAINS;
+let backendEndpoint = "";
 
 // Minimum character requirement for reflection
-const MIN_CHARS = 40;
+const MIN_CHARS = 20;
 
 // Load website list and valid subdomains from storage
 async function loadWebsiteList() {
   try {
-    const result = await chrome.storage.sync.get(['interceptWebsites', 'validSubdomains']);
-    
+    const result = await chrome.storage.sync.get([
+      "interceptWebsites",
+      "validSubdomains",
+      "backendEndpoint",
+    ]);
+
     if (result.interceptWebsites && Array.isArray(result.interceptWebsites)) {
       websitesToIntercept = result.interceptWebsites;
     } else {
@@ -35,16 +51,24 @@ async function loadWebsiteList() {
       await chrome.storage.sync.set({ interceptWebsites: DEFAULT_WEBSITES });
       websitesToIntercept = DEFAULT_WEBSITES;
     }
-    
+
     if (result.validSubdomains && Array.isArray(result.validSubdomains)) {
       validSubdomains = result.validSubdomains;
     } else {
       // Save default valid subdomains to storage
-      await chrome.storage.sync.set({ validSubdomains: DEFAULT_VALID_SUBDOMAINS });
+      await chrome.storage.sync.set({
+        validSubdomains: DEFAULT_VALID_SUBDOMAINS,
+      });
       validSubdomains = DEFAULT_VALID_SUBDOMAINS;
     }
+
+    if (result.backendEndpoint && typeof result.backendEndpoint === "string") {
+      backendEndpoint = result.backendEndpoint;
+    } else {
+      backendEndpoint = "";
+    }
   } catch (error) {
-    console.log('Could not load website list, using defaults:', error);
+    console.log("Could not load website list, using defaults:", error);
     websitesToIntercept = DEFAULT_WEBSITES;
     validSubdomains = DEFAULT_VALID_SUBDOMAINS;
   }
@@ -53,26 +77,27 @@ async function loadWebsiteList() {
 // Check if current website should be intercepted
 function shouldInterceptCurrentSite() {
   const currentHostname = window.location.hostname.toLowerCase();
-  
+
   // First, check if this is a valid subdomain that should be allowed
-  const isValidSubdomain = validSubdomains.some(subdomain => 
-    currentHostname === subdomain.toLowerCase() || 
-    currentHostname.endsWith('.' + subdomain.toLowerCase())
+  const isValidSubdomain = validSubdomains.some(
+    (subdomain) =>
+      currentHostname === subdomain.toLowerCase() ||
+      currentHostname.endsWith("." + subdomain.toLowerCase())
   );
-  
+
   if (isValidSubdomain) {
     return false; // Don't intercept valid subdomains
   }
-  
+
   // Then check if the main domain should be intercepted
-  return websitesToIntercept.some(website => 
+  return websitesToIntercept.some((website) =>
     currentHostname.includes(website.toLowerCase())
   );
 }
 
 // Wait for the DOM to be ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initInterceptPage);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initInterceptPage);
 } else {
   initInterceptPage();
 }
@@ -80,7 +105,7 @@ if (document.readyState === 'loading') {
 async function initInterceptPage() {
   // Load the website list first
   await loadWebsiteList();
-  
+
   // Check if we should intercept this website
   if (shouldInterceptCurrentSite()) {
     createInterceptOverlay();
@@ -89,47 +114,71 @@ async function initInterceptPage() {
 
 function createInterceptOverlay() {
   // Prevent creation of duplicate overlays
-  if (document.getElementById('rainwall-intercept-overlay')) {
+  if (document.getElementById("rainwall-intercept-overlay")) {
     return;
   }
 
   // Create the overlay container
-  const overlay = document.createElement('div');
-  overlay.id = 'rainwall-intercept-overlay';
-  overlay.className = 'rainwall-overlay';
+  const overlay = document.createElement("div");
+  overlay.id = "rainwall-intercept-overlay";
+  overlay.className = "rainwall-overlay";
 
   // Create the intercept page content
-  const interceptContent = document.createElement('div');
-  interceptContent.className = 'rainwall-intercept-content';
-  
+  const interceptContent = document.createElement("div");
+  interceptContent.className = "rainwall-intercept-content";
+
   // Get the current site name for personalized message
-  const siteName = window.location.hostname.replace('www.', '');
-  
+  const siteName = window.location.hostname.replace("www.", "");
+
+  const moodButtonsHtml = MOOD_OPTIONS.map(
+    (option) => `
+    <button class="rainwall-mood-btn" data-mood="${option.label}">
+      <span class="rainwall-mood-emoji">${option.emoji}</span>
+      <span class="rainwall-mood-label">${option.label}</span>
+    </button>
+  `
+  ).join("");
+
+  const breathCountOptionsHtml = BREATH_COUNT_OPTIONS.map(
+    (count) => `
+    <option value="${count}" ${
+      count === DEFAULT_BREATHING_CYCLES ? "selected" : ""
+    }>
+      ${count} ${count === 1 ? "round" : "rounds"}
+    </option>
+  `
+  ).join("");
+
   // Add the intercept page HTML content
   interceptContent.innerHTML = `
     <div class="rainwall-container">
       <h1>RainWall</h1>
       <p>Take a moment to reflect before browsing ${siteName}.</p>
       <p>How are you feeling right now?</p>
+      <div class="rainwall-breathing">
+        <div class="rainwall-breathing-controls">
+          <label for="rainwall-breath-duration">Pace</label>
+          <select id="rainwall-breath-duration">
+            <option value="3000">Brisk · 3s inhale/exhale</option>
+            <option value="4000" selected>Steady · 4s inhale/exhale</option>
+            <option value="5000">Slow · 5s inhale/exhale</option>
+          </select>
+          <label for="rainwall-breath-rounds">Rounds</label>
+          <select id="rainwall-breath-rounds">
+            ${breathCountOptionsHtml}
+          </select>
+          <button id="rainwall-breath-btn" class="rainwall-btn rainwall-btn-tertiary">
+            Start guided breathing
+          </button>
+        </div>
+        <div class="rainwall-breath-visual" id="rainwall-breath-visual">
+          <div class="rainwall-breath-circle" id="rainwall-breath-circle"></div>
+          <div class="rainwall-breath-instruction" id="rainwall-breath-instruction">Ready</div>
+        </div>
+      </div>
+
       <div class="rainwall-mood-grid">
-        <button class="rainwall-mood-btn" title="happy">😀</button>
-        <button class="rainwall-mood-btn" title="excited">😁</button>
-        <button class="rainwall-mood-btn" title="relieved">😅</button>
-        <button class="rainwall-mood-btn" title="neutral">😐</button>
-        <button class="rainwall-mood-btn" title="annoyed">🙄</button>
-        <button class="rainwall-mood-btn" title="frustrated">😣</button>
-        <button class="rainwall-mood-btn" title="disappointed">😥</button>
-        <button class="rainwall-mood-btn" title="surprised">😮</button>
-        <button class="rainwall-mood-btn" title="tired">😫</button>
-        <button class="rainwall-mood-btn" title="anxious">😰</button>
-        <button class="rainwall-mood-btn" title="sad">😔</button>
-        <button class="rainwall-mood-btn" title="confused">😕</button>
-        <button class="rainwall-mood-btn" title="disappointed">☹️</button>
-        <button class="rainwall-mood-btn" title="distressed">😧</button>
-        <button class="rainwall-mood-btn" title="fearful">😨</button>
-        <button class="rainwall-mood-btn" title="overwhelmed">🥵</button>
-        <button class="rainwall-mood-btn" title="angry">😡</button>
-        <button class="rainwall-mood-btn" title="content">😌</button>
+        ${moodButtonsHtml}
       </div>
 
       <p>Why are you here?</p>
@@ -143,11 +192,16 @@ function createInterceptOverlay() {
         <div class="rainwall-char-counter">
           <span id="rainwall-char-count">0</span> / ${MIN_CHARS} characters
         </div>
+        <p class="rainwall-input-hint" id="rainwall-reflection-hint">
+          Share a concrete intention.
+        </p>
       </div>
       
       <div class="rainwall-actions">
         <button id="rainwall-close" class="rainwall-btn rainwall-btn-primary">Close Tab</button>
-        <button id="rainwall-continue" class="rainwall-btn rainwall-btn-secondary" style="display: none;">Continue to ${siteName}</button>
+        <button id="rainwall-continue" class="rainwall-btn rainwall-btn-secondary" disabled>
+          Continue to ${siteName}
+        </button>
         
       </div>
     </div>
@@ -156,56 +210,228 @@ function createInterceptOverlay() {
   overlay.appendChild(interceptContent);
   document.body.appendChild(overlay);
 
-  // Add event listeners
-  document.getElementById('rainwall-continue').addEventListener('click', hideOverlay);
-  document.getElementById('rainwall-close').addEventListener('click', closeTab);
-  
-  // Add event listeners for mood buttons
-  const moodButtons = document.querySelectorAll('.rainwall-mood-btn');
-  moodButtons.forEach(button => {
-    button.addEventListener('click', function() {
-      // Remove selected class from all buttons
-      moodButtons.forEach(btn => btn.classList.remove('selected'));
-      // Add selected class to clicked button
-      this.classList.add('selected');
+  wireUpOverlayInteractions(siteName);
+}
+
+function wireUpOverlayInteractions(siteName) {
+  const continueButton = document.getElementById("rainwall-continue");
+  const closeButton = document.getElementById("rainwall-close");
+  const textarea = document.getElementById("rainwall-reflection-textarea");
+  const charCountSpan = document.getElementById("rainwall-char-count");
+  const hint = document.getElementById("rainwall-reflection-hint");
+  const moodButtons = document.querySelectorAll(".rainwall-mood-btn");
+  const breathButton = document.getElementById("rainwall-breath-btn");
+  const breathDurationSelect = document.getElementById(
+    "rainwall-breath-duration"
+  );
+  const breathCircle = document.getElementById("rainwall-breath-circle");
+  const breathInstruction = document.getElementById(
+    "rainwall-breath-instruction"
+  );
+  const breathRoundsSelect = document.getElementById("rainwall-breath-rounds");
+
+  if (
+    !continueButton ||
+    !closeButton ||
+    !textarea ||
+    !hint ||
+    !breathButton ||
+    !breathDurationSelect ||
+    !breathCircle ||
+    !breathInstruction ||
+    !breathRoundsSelect
+  ) {
+    return;
+  }
+
+  let selectedMood = "";
+  let breathingCompleted = false;
+  let breathingInProgress = false;
+
+  closeButton.addEventListener("click", closeTab);
+  continueButton.addEventListener("click", async () => {
+    const reflection = textarea.value.trim();
+    const mood = selectedMood;
+
+    continueButton.disabled = true;
+    continueButton.classList.remove("rainwall-btn-ready");
+    continueButton.textContent = `Opening ${siteName}...`;
+
+    await sendReflectionLog({ mood, reflection });
+    hideOverlay();
+  });
+
+  moodButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      moodButtons.forEach((btn) => btn.classList.remove("selected"));
+      button.classList.add("selected");
+      selectedMood = button.dataset.mood || "";
+      updateFormState();
     });
   });
 
-  // Add character counter functionality
-  const textarea = document.getElementById('rainwall-reflection-textarea');
-  const charCountSpan = document.getElementById('rainwall-char-count');
-  const continueButton = document.getElementById('rainwall-continue');
+  textarea.addEventListener("input", () => {
+    const trimmedLength = textarea.value.trim().length;
+    if (charCountSpan) {
+      charCountSpan.textContent = textarea.value.length;
+    }
+    const valid = isReflectionMeaningful(textarea.value);
+    if (!valid) {
+      hint.textContent =
+        trimmedLength < MIN_CHARS
+          ? `Add ${Math.max(
+              MIN_CHARS - trimmedLength,
+              0
+            )} more meaningful characters.`
+          : "Use varied words—no filler, emojis, or single repeated characters.";
+      hint.classList.add("invalid");
+    } else {
+      hint.textContent = "Thanks for the thoughtful reflection.";
+      hint.classList.remove("invalid");
+    }
+    updateFormState();
+  });
 
-  if (textarea && charCountSpan && continueButton) {
-    textarea.addEventListener('input', function() {
-      const currentLength = this.value.length;
-      charCountSpan.textContent = currentLength;
-      
-      // Show continue button only if character count exceeds minimum
-      if (currentLength >= MIN_CHARS) {
-        continueButton.style.display = 'inline-block';
-      } else {
-        continueButton.style.display = 'none';
-      }
+  breathButton.addEventListener("click", async () => {
+    if (breathingInProgress) {
+      return;
+    }
+    breathingInProgress = true;
+    breathingCompleted = false;
+    updateFormState();
+    breathButton.textContent = "Breathing in progress...";
+    breathButton.disabled = true;
+    breathButton.classList.remove("rainwall-btn-complete");
+    await runBreathingSequence({
+      circleEl: breathCircle,
+      instructionEl: breathInstruction,
+      pace: Number(breathDurationSelect.value) || 4000,
+      rounds: Number(breathRoundsSelect.value) || DEFAULT_BREATHING_CYCLES,
+    });
+    breathButton.textContent = "Breathing complete ✓";
+    breathingCompleted = true;
+    breathingInProgress = false;
+    breathButton.disabled = false;
+    breathButton.classList.add("rainwall-btn-complete");
+    updateFormState();
+  });
+
+  function updateFormState() {
+    const reflectionReady = isReflectionMeaningful(textarea.value);
+    const canContinue = reflectionReady && !!selectedMood && breathingCompleted;
+    continueButton.disabled = !canContinue;
+    continueButton.classList.toggle("rainwall-btn-ready", canContinue);
+    continueButton.setAttribute("aria-disabled", String(!canContinue));
+    continueButton.textContent = canContinue
+      ? `Continue to ${siteName}`
+      : "Complete all steps to continue";
+  }
+
+  if (charCountSpan) {
+    charCountSpan.textContent = textarea.value.length;
+  }
+  updateFormState();
+}
+
+function isReflectionMeaningful(text) {
+  if (!text) {
+    return false;
+  }
+  const trimmed = text.trim();
+  if (trimmed.length < MIN_CHARS) {
+    return false;
+  }
+  const condensed = trimmed.replace(/\s+/g, "");
+  if (!condensed) {
+    return false;
+  }
+  const uniqueChars = new Set(condensed.toLowerCase());
+  return uniqueChars.size >= 5;
+}
+
+async function runBreathingSequence({ circleEl, instructionEl, pace, rounds }) {
+  const totalRounds = rounds > 0 ? rounds : DEFAULT_BREATHING_CYCLES;
+  for (let i = 0; i < totalRounds; i++) {
+    await animateBreathPhase({
+      circleEl,
+      instructionEl,
+      label: "Inhale",
+      expand: true,
+      duration: pace,
+      cycle: i + 1,
+      totalRounds,
+    });
+    await animateBreathPhase({
+      circleEl,
+      instructionEl,
+      label: "Exhale",
+      expand: false,
+      duration: pace,
+      cycle: i + 1,
+      totalRounds,
     });
   }
+  instructionEl.textContent = "Well done";
+}
+
+function animateBreathPhase({
+  circleEl,
+  instructionEl,
+  label,
+  expand,
+  duration,
+  cycle,
+  totalRounds,
+}) {
+  return new Promise((resolve) => {
+    if (!circleEl || !instructionEl) {
+      resolve();
+      return;
+    }
+    circleEl.style.setProperty("--rainwall-breath-duration", `${duration}ms`);
+    circleEl.classList.toggle("expand", expand);
+    instructionEl.textContent = `${label} (${cycle}/${totalRounds})`;
+    setTimeout(resolve, duration);
+  });
 }
 
 function hideOverlay() {
-  const overlay = document.getElementById('rainwall-intercept-overlay');
+  const overlay = document.getElementById("rainwall-intercept-overlay");
   if (overlay) {
-    overlay.style.display = 'none';
+    overlay.style.display = "none";
   }
 }
 
 function closeTab() {
   // Send message to background script to close the tab
-  chrome.runtime.sendMessage({ action: 'closeTab' }, (response) => {
+  chrome.runtime.sendMessage({ action: "closeTab" }, (response) => {
     // Fallback to window.close() if the extension method fails
     if (!response || !response.success) {
       window.close();
     }
   });
+}
+
+async function sendReflectionLog({ mood, reflection }) {
+  if (!backendEndpoint || !mood || !reflection) {
+    return;
+  }
+
+  try {
+    const response = await chrome.runtime.sendMessage({
+      action: "logReflection",
+      payload: {
+        emotion: mood.toLowerCase(),
+        log: reflection,
+      },
+    });
+
+    if (!response || !response.success) {
+      console.warn("RainWall backend rejected reflection log:", response);
+    }
+  } catch (error) {
+    console.warn("RainWall could not send reflection log:", error);
+  }
 }
 
 // Listen for navigation changes (for Single Page Applications)
@@ -227,11 +453,17 @@ observer.observe(document, { subtree: true, childList: true });
 // Listen for storage changes to update website list in real-time
 if (chrome.storage && chrome.storage.onChanged) {
   chrome.storage.onChanged.addListener((changes, namespace) => {
-    if (namespace === 'sync' && changes.interceptWebsites) {
-      websitesToIntercept = changes.interceptWebsites.newValue || DEFAULT_WEBSITES;
+    if (namespace === "sync" && changes.interceptWebsites) {
+      websitesToIntercept =
+        changes.interceptWebsites.newValue || DEFAULT_WEBSITES;
     }
-    if (namespace === 'sync' && changes.validSubdomains) {
-      validSubdomains = changes.validSubdomains.newValue || DEFAULT_VALID_SUBDOMAINS;
+    if (namespace === "sync" && changes.validSubdomains) {
+      validSubdomains =
+        changes.validSubdomains.newValue || DEFAULT_VALID_SUBDOMAINS;
+    }
+    if (namespace === "sync" && changes.backendEndpoint) {
+      const newEndpoint = changes.backendEndpoint.newValue;
+      backendEndpoint = typeof newEndpoint === "string" ? newEndpoint : "";
     }
   });
 }
