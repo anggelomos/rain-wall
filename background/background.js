@@ -22,10 +22,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 async function handleReflectionLog(payload = {}) {
-  const { emotion, log } = payload;
+  const { tags, log } = payload;
 
-  if (!emotion || !log) {
-    return { success: false, error: "missing-payload" };
+  if (!tags || !Array.isArray(tags) || tags.length === 0) {
+    return { success: false, error: "missing-tags" };
+  }
+
+  if (!log) {
+    return { success: false, error: "missing-log" };
   }
 
   const { backendEndpoint } = await chrome.storage.sync.get("backendEndpoint");
@@ -40,7 +44,7 @@ async function handleReflectionLog(payload = {}) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      emotion,
+      tags,
       log,
     }),
   });

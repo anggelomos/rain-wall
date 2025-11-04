@@ -24,6 +24,13 @@ const MOOD_OPTIONS = [
   { emoji: "🥴", label: "Desregulado" },
 ];
 
+const REASON_OPTIONS = [
+  { emoji: "🔍", label: "Busqueda" },
+  { emoji: "💭", label: "Recuerdo" },
+  { emoji: "📚", label: "Aprendizaje" },
+  { emoji: "🔄", label: "Compulsivo" },
+];
+
 const DEFAULT_BREATHING_CYCLES = 3;
 const BREATH_COUNT_OPTIONS = [2, 3, 4, 5];
 
@@ -139,6 +146,15 @@ function createInterceptOverlay() {
   `
   ).join("");
 
+  const reasonButtonsHtml = REASON_OPTIONS.map(
+    (option) => `
+    <button class="rainwall-mood-btn" data-reason="${option.label}">
+      <span class="rainwall-mood-emoji">${option.emoji}</span>
+      <span class="rainwall-mood-label">${option.label}</span>
+    </button>
+  `
+  ).join("");
+
   const breathCountOptionsHtml = BREATH_COUNT_OPTIONS.map(
     (count) => `
     <option value="${count}" ${
@@ -182,6 +198,10 @@ function createInterceptOverlay() {
       </div>
 
       <p>Why are you here?</p>
+      <div class="rainwall-mood-grid">
+        ${reasonButtonsHtml}
+      </div>
+
       <div class="rainwall-textarea-container">
         <textarea 
           class="rainwall-textarea" 
@@ -219,7 +239,8 @@ function wireUpOverlayInteractions(siteName) {
   const textarea = document.getElementById("rainwall-reflection-textarea");
   const charCountSpan = document.getElementById("rainwall-char-count");
   const hint = document.getElementById("rainwall-reflection-hint");
-  const moodButtons = document.querySelectorAll(".rainwall-mood-btn");
+  const moodButtons = document.querySelectorAll(".rainwall-mood-btn[data-mood]");
+  const reasonButtons = document.querySelectorAll(".rainwall-mood-btn[data-reason]");
   const breathButton = document.getElementById("rainwall-breath-btn");
   const breathDurationSelect = document.getElementById(
     "rainwall-breath-duration"
@@ -245,19 +266,21 @@ function wireUpOverlayInteractions(siteName) {
   }
 
   let selectedMood = "";
+  let selectedReason = "";
   let breathingCompleted = false;
   let breathingInProgress = false;
 
   closeButton.addEventListener("click", closeTab);
   continueButton.addEventListener("click", async () => {
-    const reflection = textarea.value.trim();
+    const reflection = `${textarea.value.trim()} - ${siteName}`;
     const mood = selectedMood;
+    const reason = selectedReason;
 
     continueButton.disabled = true;
     continueButton.classList.remove("rainwall-btn-ready");
     continueButton.textContent = `Opening ${siteName}...`;
 
-    await sendReflectionLog({ mood, reflection });
+    await sendReflectionLog({ mood, reason, reflection });
     hideOverlay();
   });
 
@@ -266,6 +289,15 @@ function wireUpOverlayInteractions(siteName) {
       moodButtons.forEach((btn) => btn.classList.remove("selected"));
       button.classList.add("selected");
       selectedMood = button.dataset.mood || "";
+      updateFormState();
+    });
+  });
+
+  reasonButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      reasonButtons.forEach((btn) => btn.classList.remove("selected"));
+      button.classList.add("selected");
+      selectedReason = button.dataset.reason || "";
       updateFormState();
     });
   });
@@ -318,7 +350,7 @@ function wireUpOverlayInteractions(siteName) {
 
   function updateFormState() {
     const reflectionReady = isReflectionMeaningful(textarea.value);
-    const canContinue = reflectionReady && !!selectedMood && breathingCompleted;
+    const canContinue = reflectionReady && !!selectedMood && !!selectedReason && breathingCompleted;
     continueButton.disabled = !canContinue;
     continueButton.classList.toggle("rainwall-btn-ready", canContinue);
     continueButton.setAttribute("aria-disabled", String(!canContinue));
@@ -412,8 +444,12 @@ function closeTab() {
   });
 }
 
-async function sendReflectionLog({ mood, reflection }) {
-  if (!backendEndpoint || !mood || !reflection) {
+async function sendReflectionLog({ mood, reason, reflection }) {
+  if (!backendEndpoint) {
+    return;
+  }
+  
+  if (!mood || !reason || !reflection) {
     return;
   }
 
@@ -421,7 +457,7 @@ async function sendReflectionLog({ mood, reflection }) {
     const response = await chrome.runtime.sendMessage({
       action: "logReflection",
       payload: {
-        emotion: mood.toLowerCase(),
+        tags: [mood.toLowerCase(), reason.toLowerCase()],
         log: reflection,
       },
     });
