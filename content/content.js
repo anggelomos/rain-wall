@@ -34,6 +34,10 @@ const REASON_OPTIONS = [
 const DEFAULT_BREATHING_CYCLES = 3;
 const BREATH_COUNT_OPTIONS = [2, 3, 4, 5];
 
+// Time limit options (in minutes)
+const TIME_LIMIT_OPTIONS = [5, 15, 30, 45, 60];
+const DEFAULT_TIME_LIMIT = 15;
+
 // Store the current lists
 let websitesToIntercept = DEFAULT_WEBSITES;
 let validSubdomains = DEFAULT_VALID_SUBDOMAINS;
@@ -112,6 +116,9 @@ if (document.readyState === "loading") {
 async function initInterceptPage() {
   // Load the website list first
   await loadWebsiteList();
+
+  // Check for active timer first (even on allowed sites)
+  checkForActiveTimer();
 
   // Check if we should intercept this website
   if (shouldInterceptCurrentSite()) {
@@ -216,6 +223,25 @@ function createInterceptOverlay() {
           Share a concrete intention.
         </p>
       </div>
+
+      <div class="rainwall-time-limit-container">
+        <label for="rainwall-time-limit-slider">Time limit for this visit:</label>
+        <div class="rainwall-slider-wrapper">
+          <input 
+            type="range" 
+            id="rainwall-time-limit-slider" 
+            class="rainwall-time-slider"
+            min="0"
+            max="${TIME_LIMIT_OPTIONS.length - 1}"
+            value="${TIME_LIMIT_OPTIONS.indexOf(DEFAULT_TIME_LIMIT)}"
+            step="1"
+          />
+          <div class="rainwall-slider-labels">
+            ${TIME_LIMIT_OPTIONS.map(min => `<span>${min}m</span>`).join('')}
+          </div>
+        </div>
+        <span id="rainwall-selected-time" style="display: none;">${DEFAULT_TIME_LIMIT}</span>
+      </div>
       
       <div class="rainwall-actions">
         <button id="rainwall-close" class="rainwall-btn rainwall-btn-primary">Close Tab</button>
@@ -250,6 +276,8 @@ function wireUpOverlayInteractions(siteName) {
     "rainwall-breath-instruction"
   );
   const breathRoundsSelect = document.getElementById("rainwall-breath-rounds");
+  const timeLimitSlider = document.getElementById("rainwall-time-limit-slider");
+  const selectedTimeDisplay = document.getElementById("rainwall-selected-time");
 
   if (
     !continueButton ||
@@ -260,7 +288,9 @@ function wireUpOverlayInteractions(siteName) {
     !breathDurationSelect ||
     !breathCircle ||
     !breathInstruction ||
-    !breathRoundsSelect
+    !breathRoundsSelect ||
+    !timeLimitSlider ||
+    !selectedTimeDisplay
   ) {
     return;
   }
@@ -269,10 +299,11 @@ function wireUpOverlayInteractions(siteName) {
   let selectedReason = "";
   let breathingCompleted = false;
   let breathingInProgress = false;
+  let selectedTimeLimit = TIME_LIMIT_OPTIONS[timeLimitSlider.value];
 
   closeButton.addEventListener("click", closeTab);
   continueButton.addEventListener("click", async () => {
-    const reflection = `${textarea.value.trim()} - ${siteName}`;
+    const reflection = `${textarea.value.trim()} - ${siteName} - ${selectedTimeLimit}m`;
     const mood = selectedMood;
     const reason = selectedReason;
 
@@ -282,6 +313,12 @@ function wireUpOverlayInteractions(siteName) {
 
     await sendReflectionLog({ mood, reason, reflection });
     hideOverlay();
+    startCountdownTimer(selectedTimeLimit);
+  });
+
+  timeLimitSlider.addEventListener("input", () => {
+    selectedTimeLimit = TIME_LIMIT_OPTIONS[timeLimitSlider.value];
+    selectedTimeDisplay.textContent = selectedTimeLimit;
   });
 
   moodButtons.forEach((button) => {
@@ -442,6 +479,144 @@ function closeTab() {
       window.close();
     }
   });
+}
+
+let countdownInterval = null;
+
+function startCountdownTimer(minutes) {
+  // Calculate end time
+  const endTime = Date.now() + minutes * 60 * 1000;
+  
+  // Store end time in sessionStorage so it persists across page navigation
+  sessionStorage.setItem('rainwall-timer-end', endTime);
+  
+  // Create timer display
+  createTimerDisplay();
+  
+  // Start countdown
+  updateTimerDisplay(endTime);
+  
+  if (countdownInterval) {
+    clearInterval(countdownInterval);
+  }
+  
+  countdownInterval = setInterval(() => {
+    const timeLeft = endTime - Date.now();
+    
+    if (timeLeft <= 0) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+      sessionStorage.removeItem('rainwall-timer-end');
+      closeTab();
+    } else {
+      updateTimerDisplay(endTime);
+    }
+  }, 1000);
+}
+
+function createTimerDisplay() {
+  // Don't create duplicate timer
+  if (document.getElementById('rainwall-countdown-timer')) {
+    return;
+  }
+  
+  const timerDiv = document.createElement('div');
+  timerDiv.id = 'rainwall-countdown-timer';
+  timerDiv.className = 'rainwall-countdown';
+  timerDiv.setAttribute('data-position', 'top-right'); // Default position
+  timerDiv.innerHTML = `
+    <div class="rainwall-countdown-content">
+      <span class="rainwall-countdown-time" id="rainwall-countdown-time">--:--</span>
+      <button class="rainwall-countdown-move" id="rainwall-countdown-move">Move</button>
+    </div>
+  `;
+  document.body.appendChild(timerDiv);
+  
+  // Add click handler for the Move button
+  const moveButton = document.getElementById('rainwall-countdown-move');
+  moveButton.addEventListener('click', cycleTimerPosition);
+}
+
+function cycleTimerPosition() {
+  const timerDiv = document.getElementById('rainwall-countdown-timer');
+  if (!timerDiv) return;
+  
+  const currentPosition = timerDiv.getAttribute('data-position');
+  let nextPosition;
+  
+  // Cycle through positions: top-right → bottom-right → bottom-left → top-left → top-right
+  switch (currentPosition) {
+    case 'top-right':
+      nextPosition = 'bottom-right';
+      break;
+    case 'bottom-right':
+      nextPosition = 'bottom-left';
+      break;
+    case 'bottom-left':
+      nextPosition = 'top-left';
+      break;
+    case 'top-left':
+      nextPosition = 'top-right';
+      break;
+    default:
+      nextPosition = 'top-right';
+  }
+  
+  timerDiv.setAttribute('data-position', nextPosition);
+}
+
+function updateTimerDisplay(endTime) {
+  const timeLeft = Math.max(0, endTime - Date.now());
+  const minutes = Math.floor(timeLeft / 60000);
+  const seconds = Math.floor((timeLeft % 60000) / 1000);
+  
+  const timeDisplay = document.getElementById('rainwall-countdown-time');
+  if (timeDisplay) {
+    timeDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    
+    // Add warning class when under 1 minute
+    const timerDiv = document.getElementById('rainwall-countdown-timer');
+    if (timerDiv) {
+      if (timeLeft < 60000) {
+        timerDiv.classList.add('rainwall-countdown-warning');
+      } else {
+        timerDiv.classList.remove('rainwall-countdown-warning');
+      }
+    }
+  }
+}
+
+// Check if there's an active timer when page loads
+function checkForActiveTimer() {
+  const endTime = sessionStorage.getItem('rainwall-timer-end');
+  if (endTime) {
+    const timeLeft = parseInt(endTime) - Date.now();
+    if (timeLeft > 0) {
+      createTimerDisplay();
+      updateTimerDisplay(parseInt(endTime));
+      
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+      }
+      
+      countdownInterval = setInterval(() => {
+        const remaining = parseInt(endTime) - Date.now();
+        
+        if (remaining <= 0) {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+          sessionStorage.removeItem('rainwall-timer-end');
+          closeTab();
+        } else {
+          updateTimerDisplay(parseInt(endTime));
+        }
+      }, 1000);
+    } else {
+      // Timer expired while navigating
+      sessionStorage.removeItem('rainwall-timer-end');
+      closeTab();
+    }
+  }
 }
 
 async function sendReflectionLog({ mood, reason, reflection }) {

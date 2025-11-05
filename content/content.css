@@ -324,18 +324,230 @@
   box-sizing: border-box;
 }
 
+/* Time Limit Slider */
+.rainwall-time-limit-container {
+  width: 100%;
+  max-width: 600px;
+  margin: 25px auto 30px;
+  padding: 20px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+}
+
+.rainwall-time-limit-container label {
+  display: block;
+  color: #ecf0f1;
+  font-size: 0.95em !important;
+  font-weight: 600;
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+.rainwall-slider-wrapper {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.rainwall-time-slider {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.rainwall-time-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #3498db;
+  cursor: pointer;
+  border: 3px solid white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s ease;
+}
+
+.rainwall-time-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  background: #2980b9;
+}
+
+.rainwall-time-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #3498db;
+  cursor: pointer;
+  border: 3px solid white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s ease;
+}
+
+.rainwall-time-slider::-moz-range-thumb:hover {
+  transform: scale(1.2);
+  background: #2980b9;
+}
+
+.rainwall-slider-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 0 12px;
+}
+
+.rainwall-slider-labels span {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.75em !important;
+  text-align: center;
+  width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.rainwall-time-display {
+  text-align: center;
+  margin-top: 12px;
+  font-size: 1.3em !important;
+  color: #3498db;
+  font-weight: 700;
+}
+
+.rainwall-time-display span {
+  font-size: 1.4em !important;
+}
+
+/* Countdown Timer */
+.rainwall-countdown {
+  position: fixed;
+  z-index: 999998;
+  background: #000000;
+  color: white;
+  padding: 10px 16px;
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  transition: all 0.3s ease;
+}
+
+/* Position states */
+.rainwall-countdown[data-position="top-right"] {
+  top: 20px;
+  right: 20px;
+}
+
+.rainwall-countdown[data-position="bottom-right"] {
+  bottom: 20px;
+  right: 20px;
+}
+
+.rainwall-countdown[data-position="bottom-left"] {
+  bottom: 20px;
+  left: 20px;
+}
+
+.rainwall-countdown[data-position="top-left"] {
+  top: 20px;
+  left: 20px;
+}
+
+.rainwall-countdown-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rainwall-countdown-time {
+  font-size: 1.1em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 50px;
+  text-align: left;
+}
+
+.rainwall-countdown-move {
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 4px 10px;
+  border-radius: 3px;
+  font-size: 0.85em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.rainwall-countdown-move:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.rainwall-countdown-warning {
+  background: #ff0000;
+  animation: rainwall-pulse 1s ease-in-out infinite;
+}
+
+@keyframes rainwall-pulse {
+  0%, 100% {
+    box-shadow: 0 2px 10px rgba(255, 0, 0, 0.5);
+  }
+  50% {
+    box-shadow: 0 2px 20px rgba(255, 0, 0, 0.9);
+  }
+}
+
 @media (max-width: 600px) {
   .rainwall-intercept-content {
     padding: 20px 10px;
   }
 
   .rainwall-breathing,
-  .rainwall-textarea {
+  .rainwall-textarea,
+  .rainwall-time-limit-container {
     max-width: 100%;
   }
 
   .rainwall-actions {
     flex-direction: column;
     width: 100%;
+  }
+
+  .rainwall-countdown[data-position="top-right"] {
+    top: 10px;
+    right: 10px;
+  }
+
+  .rainwall-countdown[data-position="bottom-right"] {
+    bottom: 10px;
+    right: 10px;
+  }
+
+  .rainwall-countdown[data-position="bottom-left"] {
+    bottom: 10px;
+    left: 10px;
+  }
+
+  .rainwall-countdown[data-position="top-left"] {
+    top: 10px;
+    left: 10px;
+  }
+
+  .rainwall-countdown {
+    padding: 8px 12px;
+  }
+
+  .rainwall-countdown-time {
+    font-size: 1em;
+    min-width: 45px;
+  }
+
+  .rainwall-countdown-move {
+    font-size: 0.8em;
+    padding: 3px 8px;
   }
 }
