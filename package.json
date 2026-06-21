@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "package": "pwsh -NoProfile -File scripts/package-extension.ps1",
     "test": "node --test"
   }
 }

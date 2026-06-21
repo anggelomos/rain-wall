@@ -29,11 +29,11 @@ The popup:
 - Names duplicate and covering domains in concrete informational messages.
 - Replaces covered narrower rules when a wider blocked domain is added.
 - Keeps allowed hosts independent from blocked-rule deletion.
-- Renders dual-use tracker labels only on dual-use rules.
+- Keeps canonical dual-use tracker-label defaults without exposing an editor.
 - Removes tracker and title replacement when a rule becomes a distraction.
 - Places all title-replacement controls inside a collapsed-by-default
   `Advanced configuration` disclosure shown only for dual-use rules.
-- Requires explicit enablement before title-replacement fields become active.
+- Treats an empty title-replacement pattern as disabled.
 - Provides an editable preview with transformed, no-match, and invalid states.
 - Uses native forms, labels, controls, disclosure, and an ARIA live notice.
 
@@ -59,9 +59,15 @@ full productive-title configuration available.
 ## Risks and implications
 
 - DOM rendering is manually verified in Chrome rather than automated with a DOM
-  library.
+  library. The roughly 400-line popup controller, including event delegation,
+  confirmation rendering, preview wiring, and persistence coordination,
+  therefore has no direct automated DOM coverage.
 - Rerendering after a saved action collapses open advanced disclosures.
 - Unsaved advanced-field edits are intentionally lost if the popup closes.
+- Changing a productive rule to distractive drops its title replacement and
+  resets its tracker-label default if changed back. The transition is covered
+  by model tests, but the popup does not warn before discarding that
+  productive-only configuration.
 - The popup currently owns all M1 settings mutations; future writers must use
   the same serialized storage boundary.
 
@@ -70,7 +76,10 @@ full productive-title configuration available.
 - Add the M2 access and session controls without exposing advanced title fields
   outside their disclosure.
 - Add automated browser-level tests only if UI complexity or regressions justify
-  a dependency or browser harness.
+  a dependency or browser harness; a lightweight DOM harness such as jsdom is
+  the likely next step.
+- Add a pre-change warning if productive-only configuration becomes common
+  enough that accidental category changes are a meaningful risk.
 - Add webhook, timer-position, and today-summary controls in their planned
   milestones.
 

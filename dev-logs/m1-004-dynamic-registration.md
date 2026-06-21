@@ -42,10 +42,11 @@ The service worker reconciles on startup, install/update, and relevant
 `chrome.storage.sync` changes. Reconciliation requests are serialized and
 failures are logged.
 
-Until M2 supplies the access check and overlay, pre-hide includes a one-second
-safety cleanup and the runtime script immediately removes the blocking
-attribute. This makes M1 fail open even if registration ordering or background
-work fails.
+Until M2 supplies the access check and overlay, pre-hide removes its own
+blocking attribute in a microtask, before the browser can paint hidden page
+content. It also retains a one-second safety cleanup. The runtime registration
+does not participate in revealing, so M1 does not depend on execution order
+between separate dynamic registrations.
 
 ## Alternatives considered
 
@@ -69,8 +70,9 @@ scripts.
 
 ## Risks and implications
 
-- A managed page may be blank for up to one second in M1 if the runtime script
-  does not clear pre-hide immediately.
+- A browser that delays microtasks unusually could still reveal through the
+  one-second safety fallback, but normal M1 navigation does not intentionally
+  paint a hidden page.
 - Unregistering a script does not remove artifacts already injected into open
   pages; later slices must explicitly message or clean existing tabs.
 - Registration API failures leave browsing open but may leave stale derived

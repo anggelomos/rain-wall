@@ -1,7 +1,7 @@
 # RainWall
 
-RainWall is a Chrome extension that adds a deliberate reflection pause before opening
-distracting websites.
+RainWall is a Chrome extension that adds a deliberate reflection pause before
+opening distracting websites.
 
 ## Development
 
@@ -11,6 +11,14 @@ Run the automated tests:
 npm test
 ```
 
+Create the distribution archive:
+
+```sh
+npm run package
+```
+
+The archive is written to `dist/rain-wall-v2.zip`.
+
 Load the extension in Chrome:
 
 1. Open `chrome://extensions`.
@@ -19,7 +27,8 @@ Load the extension in Chrome:
 4. After making changes, reload RainWall from the extensions page.
 
 For manual QA, manage rules through the popup, reopen it to verify sync
-persistence, and check `chrome://extensions/?errors` for extension errors.
+persistence, confirm managed pages never remain hidden, and check
+`chrome://extensions/?errors` for extension errors.
 
 ## Documentation
 

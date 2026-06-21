@@ -73,8 +73,10 @@ Reconcile on startup, install/update, and relevant sync changes using `document_
 M1 remains fail-open:
 
 - Pre-hide applies its attribute and packaged CSS.
-- A short safety cleanup prevents permanent blank pages.
-- The runtime script immediately clears the attribute.
+- Pre-hide clears its own attribute in a microtask before first paint.
+- A one-second safety cleanup remains as a fail-open fallback.
+- Runtime and pre-hide registrations do not depend on cross-registration
+  execution order.
 - Registration failures never intentionally block browsing.
 
 Before the popup exists, manually seed `chrome.storage.sync` through service-worker DevTools. Inspect registered scripts and verify creation, exclusions, updates, removals, and fail-open behavior on managed and unmanaged pages.
