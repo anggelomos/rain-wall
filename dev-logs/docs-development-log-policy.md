@@ -14,6 +14,8 @@ Preserve useful decision context without duplicating commit history.
 Keep concise Markdown decision logs in `dev-logs/`. Each commit should normally include at least one log and may include multiple logs for independent decisions. Purely mechanical commits may omit them.
 
 Before committing, review the change with the user and finalize the required logs.
+For implementation slices, the review handoff also summarizes what was
+implemented and lists the automated and manual deliverables the user can verify.
 
 ## Alternatives considered
 

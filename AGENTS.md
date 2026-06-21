@@ -28,6 +28,8 @@
 - Every commit should normally include at least one new log and may include multiple logs for independent decisions.
 - A commit may omit logs when it is purely mechanical and introduces or revises no meaningful decision, such as formatting or typo corrections.
 - Before each commit, review the change with the user and brainstorm, identify, and finalize its required logs.
+- At each completed implementation-slice review, summarize what was implemented
+  and list the concrete automated and manual deliverables the user can verify.
 
 ## Commit Guidelines
 - Keep each commit small and focused on one logical change. Separate unrelated fixes, refactors, and formatting changes.

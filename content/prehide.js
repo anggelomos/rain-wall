@@ -1,3 +1,10 @@
 (function () {
-  // Flicker-free pre-hide behavior is introduced by the registration slice.
+  const blockingAttribute = "data-rainwall-blocking";
+  const failOpenDelayMs = 1000;
+
+  document.documentElement.setAttribute(blockingAttribute, "true");
+
+  window.setTimeout(() => {
+    document.documentElement.removeAttribute(blockingAttribute);
+  }, failOpenDelayMs);
 })();
