@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RainWall v2 - Retention Spec</title>
+<style>
+  :root {
+    --bg: #faf3ea;
+    --panel: #fffaf3;
+    --panel-2: #f5ead9;
+    --border: #e7d6c0;
+    --text: #4a3b2e;
+    --muted: #97836d;
+    --accent: #c9783c;
+    --accent-soft: #f6e3d2;
+    --danger: #c75c4e;
+    --warn: #d99a3c;
+    --ok: #5f8f73;
+    --radius: 14px;
+    --maxw: 880px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #fcefdc 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    padding: 48px 20px 110px;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; }
+  header.hero { text-align: center; margin-bottom: 38px; }
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9c7a2e;
+    background: #f3e8cf;
+    border: 1px solid #d9c28a;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 2.35rem;
+    margin: 0 0 10px;
+    letter-spacing: 0;
+    background: linear-gradient(120deg, #c9783c, #b0563e 70%, #9c7a2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header.hero p { color: var(--muted); max-width: 650px; margin: 0 auto; font-size: 1rem; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 30px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    font-size: 0.78rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #dfb991;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    flex: none;
+  }
+  h3 { font-size: 1rem; margin: 20px 0 8px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); margin-top: 0; }
+  ul, ol { margin: 8px 0 12px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  code {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.88em;
+    color: #5f4633;
+  }
+  pre {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.86rem;
+    color: #5f4633;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .note {
+    background: var(--panel-2);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .change-log {
+    background: #fff7dc;
+    border-left: 4px solid var(--warn);
+  }
+  .changed {
+    background: rgba(217,154,60,0.22);
+    border-bottom: 1px solid rgba(217,154,60,0.5);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  .added {
+    background: rgba(95,143,115,0.22);
+    border-bottom: 1px solid rgba(95,143,115,0.5);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  [contenteditable="true"] {
+    outline: 2px dashed var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+  }
+  mark.user-hl { background: rgba(201,120,60,0.22); border-radius: 3px; padding: 0 1px; }
+  #edit-toolbar {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 10001;
+    display: flex;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 0 10px 30px rgba(120,80,40,0.22);
+  }
+  #edit-toolbar.empty { display: none; }
+  #save-status { color: var(--muted); font-size: 0.82rem; align-self: center; }
+  #general-comment-btn, #comment-btn {
+    background: var(--accent);
+    color: #fffaf3;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(120,80,40,0.28);
+  }
+  #general-comment-btn {
+    position: fixed;
+    bottom: 22px;
+    left: 22px;
+    z-index: 10001;
+  }
+  #comment-btn {
+    position: absolute;
+    z-index: 9999;
+    display: none;
+  }
+  #comment-pop {
+    position: absolute;
+    z-index: 10000;
+    display: none;
+    width: 320px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 14px 40px rgba(120,80,40,0.28);
+  }
+  #comment-pop .quoted {
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding: 4px 0 4px 10px;
+    margin-bottom: 10px;
+    max-height: 70px;
+    overflow-y: auto;
+    font-style: italic;
+  }
+  #comment-pop textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+    font: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 70px;
+  }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #fffaf3; border-color: transparent; font-weight: 600; }
+  #user-comments .empty { color: var(--muted); font-style: italic; }
+  .comment-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .comment-item .ref {
+    font-size: 0.82rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+  .comment-item .ref.general {
+    font-style: normal;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.7rem;
+    color: var(--accent);
+  }
+  .comment-item .body { white-space: pre-wrap; }
+  .comment-item .meta { font-size: 0.72rem; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .comment-item .del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">Milestone 0 Spec</span>
+    <h1>Local Event Retention</h1>
+    <p>Minimal technical contract for pruning RainWall v2 local event history without losing unsynced events prematurely.</p>
+    <p style="font-size:0.85rem; margin-top:14px;">Double-click text to edit. Select text to comment. Serve with <code>python serve.py</code> from this folder for autosave.</p>
+    <p style="font-size:0.85rem; margin-top:8px;"><span class="changed">Yellow highlight marks changed text.</span> <span class="added">Green highlight marks additions.</span></p>
+  </header>
+
+  <section>
+    <h2><span class="num">1</span> Scope</h2>
+    <p class="lead">Retention controls how long local event records stay in <code>chrome.storage.local</code>.</p>
+    <ul>
+      <li>Applies to local records created by the event schema spec.</li>
+      <li>Defines when records are retried, discarded, hidden, or pruned.</li>
+      <li>Does not define event payload fields, n8n storage, popup analytics, or user-facing history screens.</li>
+      <li>Retention must never delete an event that is still eligible for webhook retry.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> Local Record Fields</h2>
+    <p class="lead">Retention reads event payload timestamps plus delivery metadata from the local record.</p>
+<pre>{
+  payload: {
+    eventId,
+    eventType,
+    timestamp
+  },
+  delivery: {
+    eventStatus,
+    attemptCount,
+    lastAttemptAt,
+    nextAttemptAt,
+    firstFailedAt,
+    discardAt,
+    lastError,
+    syncedAt,
+    discardedAt
+  }
+}</pre>
+    <ul>
+      <li><code>eventStatus</code> is one of <code>pending</code>, <code>retrying</code>, <code>synced</code>, or <code>discarded</code>.</li>
+      <li><code>payload.timestamp</code>, <code>syncedAt</code>, <code>discardAt</code>, and <code>discardedAt</code> use Unix epoch milliseconds.</li>
+      <li><code>discardAt</code> is computed as 30 days after <code>payload.timestamp</code>.</li>
+      <li><code>discardedAt</code> is set when retention changes an expired unsynced record to <code>discarded</code>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> Retention Rules</h2>
+    <table>
+      <tbody>
+        <tr><th>Record state</th><th>Rule</th></tr>
+        <tr><td><code>pending</code> or <code>retrying</code></td><td>Keep and retry until delivered or until <code>discardAt</code> is reached.</td></tr>
+        <tr><td><code>discarded</code></td><td>Keep the final error locally until the next daily discarded-record cleanup, exclude from normal user-facing UI, and no longer retry.</td></tr>
+        <tr><td><code>synced</code></td><td>Eligible for pruning after <code>syncedAt</code> is older than 14 days.</td></tr>
+        <tr><td>Synced local history</td><td>Keep at most 1,000 synced records. When over the cap, prune oldest synced records first.</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>The 1,000-record cap counts <code>synced</code> records only.</li>
+      <li>Cap pruning must not remove <code>pending</code> or <code>retrying</code> records.</li>
+      <li>Discarded records are deleted by the daily discarded-record cleanup, not by the synced-history cap.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> Cleanup Triggers</h2>
+    <ul>
+      <li>Run retention after creating a local event record.</li>
+      <li>Run retention after marking a record <code>synced</code> or <code>discarded</code>.</li>
+      <li>Run retention from a periodic background alarm at least daily; <span class="changed">discarded-record deletion runs only from this daily alarm path</span>.</li>
+      <li>Retention should be idempotent: running it repeatedly with the same records should produce the same kept/pruned set.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> Pruning Order</h2>
+    <ol>
+      <li>Mark expired unsynced records <code>discarded</code>, store the final <code>lastError</code>, and set <code>discardedAt</code>.</li>
+      <li>Delete <code>synced</code> records with <code>syncedAt</code> older than 14 days.</li>
+      <li>If synced history is still above the cap, delete oldest remaining <code>synced</code> records.</li>
+      <li>Keep all non-expired unsynced records even if the cap is exceeded.</li>
+      <li>During the daily cleanup, delete records that were already <code>discarded</code> before the current cleanup pass started.</li>
+    </ol>
+  </section>
+
+  <section class="change-log">
+    <h2><span class="num">*</span> Review State</h2>
+    <p><span class="changed">Round 3 applied: discarded-record deletion runs only from the daily alarm path.</span></p>
+  </section>
+
+  <section id="user-comments">
+    <h2><span class="num">*</span> User Comments <span id="comment-count">0</span></h2>
+    <div class="empty" id="comments-empty">No comments yet.</div>
+    <div id="comments-list"></div>
+  </section>
+</div>
+
+<div id="edit-toolbar" class="empty"><span id="save-status"></span></div>
+<button id="general-comment-btn" title="Add a general comment">Add comment</button>
+<button id="comment-btn">Comment</button>
+<div id="comment-pop">
+  <div class="quoted" id="comment-quoted"></div>
+  <textarea id="comment-input" placeholder="Write your comment..."></textarea>
+  <div class="row">
+    <button class="btn" id="comment-cancel">Cancel</button>
+    <button class="btn primary" id="comment-save">Add comment</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const filename = location.pathname.split('/').pop() || 'rainwall-v2-retention-spec.html';
+  const toolbar = document.getElementById('edit-toolbar');
+  const status = document.getElementById('save-status');
+  const commentBtn = document.getElementById('comment-btn');
+  const pop = document.getElementById('comment-pop');
+  const quoted = document.getElementById('comment-quoted');
+  const input = document.getElementById('comment-input');
+  const list = document.getElementById('comments-list');
+  const empty = document.getElementById('comments-empty');
+  const count = document.getElementById('comment-count');
+  let savedRange = null;
+  let savedText = '';
+  let saveTimer = null;
+
+  function insideCommentUI(node) {
+    return pop.contains(node) || commentBtn.contains(node) ||
+      document.getElementById('general-comment-btn').contains(node) ||
+      document.getElementById('user-comments').contains(node);
+  }
+
+  function markDirty() {
+    toolbar.classList.remove('empty');
+    status.textContent = 'Saving...';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveDocument, 500);
+  }
+
+  async function saveDocument() {
+    try {
+      const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const res = await fetch('/save/' + filename, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/html' },
+        body: html
+      });
+      status.textContent = res.ok ? 'Saved' : 'Save failed';
+    } catch (err) {
+      status.textContent = 'Autosave unavailable';
+    }
+  }
+
+  document.addEventListener('dblclick', function (e) {
+    if (insideCommentUI(e.target)) return;
+    const el = e.target.closest('p, li, td, th, h1, h2, h3, pre');
+    if (!el) return;
+    el.setAttribute('contenteditable', 'true');
+    el.focus();
+    function finish() {
+      el.removeAttribute('contenteditable');
+      el.removeEventListener('blur', finish);
+      el.removeEventListener('keydown', onKey);
+      markDirty();
+    }
+    function onKey(ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); el.blur(); }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); el.blur(); }
+    }
+    el.addEventListener('blur', finish);
+    el.addEventListener('keydown', onKey);
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute('contenteditable')) {
+      markDirty();
+    }
+  });
+
+  document.addEventListener('mouseup', function (e) {
+    if (insideCommentUI(e.target)) return;
+    setTimeout(function () {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) { commentBtn.style.display = 'none'; return; }
+      const text = sel.toString().trim();
+      if (!text) { commentBtn.style.display = 'none'; return; }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      savedRange = range.cloneRange();
+      savedText = text;
+      commentBtn.style.top = (window.scrollY + rect.top - 42) + 'px';
+      commentBtn.style.left = (window.scrollX + rect.left + rect.width / 2 - 45) + 'px';
+      commentBtn.style.display = 'block';
+    }, 0);
+  });
+
+  commentBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  commentBtn.addEventListener('click', function () {
+    quoted.textContent = '"' + savedText.slice(0, 240) + (savedText.length > 240 ? '...' : '') + '"';
+    input.value = '';
+    const rect = commentBtn.getBoundingClientRect();
+    pop.style.top = (window.scrollY + rect.bottom + 8) + 'px';
+    pop.style.left = Math.min(window.scrollX + rect.left, window.scrollX + window.innerWidth - 340) + 'px';
+    pop.style.display = 'block';
+    input.focus();
+  });
+
+  document.getElementById('general-comment-btn').addEventListener('click', function () {
+    savedRange = null;
+    savedText = 'General comment';
+    quoted.textContent = 'General comment';
+    input.value = '';
+    pop.style.position = 'fixed';
+    pop.style.left = '22px';
+    pop.style.top = 'auto';
+    pop.style.bottom = '76px';
+    pop.style.display = 'block';
+    input.focus();
+  });
+
+  document.getElementById('comment-cancel').addEventListener('click', function () {
+    pop.style.display = 'none';
+    pop.style.position = 'absolute';
+  });
+
+  document.getElementById('comment-save').addEventListener('click', function () {
+    const body = input.value.trim();
+    if (!body) return;
+    if (savedRange) {
+      const mark = document.createElement('mark');
+      mark.className = 'user-hl';
+      try {
+        savedRange.surroundContents(mark);
+      } catch (err) {}
+    }
+    const item = document.createElement('div');
+    item.className = 'comment-item';
+    item.innerHTML = '<div class="ref"></div><div class="body"></div><div class="meta"><span></span><button class="del">Delete</button></div>';
+    item.querySelector('.ref').textContent = savedText;
+    if (savedText === 'General comment') item.querySelector('.ref').classList.add('general');
+    item.querySelector('.body').textContent = body;
+    item.querySelector('.meta span').textContent = new Date().toLocaleString();
+    list.appendChild(item);
+    updateComments();
+    pop.style.display = 'none';
+    pop.style.position = 'absolute';
+    commentBtn.style.display = 'none';
+    markDirty();
+  });
+
+  list.addEventListener('click', function (e) {
+    if (!e.target.classList.contains('del')) return;
+    e.target.closest('.comment-item').remove();
+    updateComments();
+    markDirty();
+  });
+
+  function updateComments() {
+    const total = list.querySelectorAll('.comment-item').length;
+    count.textContent = total;
+    empty.style.display = total ? 'none' : 'block';
+  }
+
+  updateComments();
+})();
+</script>
+</body>
+</html>

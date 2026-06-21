@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RainWall v2 — Plan</title>
+<style>
+  :root {
+    --bg: #faf3ea;
+    --panel: #fffaf3;
+    --panel-2: #f5ead9;
+    --border: #e7d6c0;
+    --text: #4a3b2e;
+    --muted: #97836d;
+    --accent: #c9783c;
+    --accent-soft: #f6e3d2;
+    --rain: #b08a3e;
+    --rain-soft: #f3e8cf;
+    --warn: #d99a3c;
+    --danger: #c75c4e;
+    --radius: 14px;
+    --maxw: 880px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #fcefdc 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    padding: 48px 20px 120px;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; }
+
+  header.hero {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--rain);
+    background: var(--rain-soft);
+    border: 1px solid #2c5651;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 2.6rem;
+    margin: 0 0 10px;
+    letter-spacing: -0.02em;
+    background: linear-gradient(120deg, #c9783c, #b0563e 70%, #9c7a2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header.hero p { color: var(--muted); max-width: 620px; margin: 0 auto; font-size: 1.05rem; }
+
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 30px;
+    margin-bottom: 22px;
+  }
+  section h2 {
+    font-size: 1.35rem;
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  section h2 .num {
+    font-size: 0.8rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #2f456b;
+    width: 26px; height: 26px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    flex: none;
+  }
+  section > .lead { color: var(--muted); margin-top: 0; }
+  h3 { font-size: 1.02rem; margin: 22px 0 8px; color: var(--text); }
+  p { margin: 0 0 12px; }
+  ul { margin: 8px 0 12px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  code {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.88em;
+    color: #cdd6e6;
+  }
+  pre {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    color: #cdd6e6;
+  }
+  .pill {
+    display: inline-block;
+    font-size: 0.72rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .pill.distract { color: var(--danger); border-color: #4a2a2a; background: #2a1c1c; }
+  .pill.mixed { color: var(--rain); border-color: #2c5651; background: var(--rain-soft); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 680px) { .two-col { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .card.distract { border-top: 3px solid var(--danger); }
+  .card.mixed { border-top: 3px solid var(--rain); }
+  .card h3 { margin-top: 0; }
+
+  .rain-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+  @media (max-width: 680px) { .rain-grid { grid-template-columns: 1fr; } }
+  .rain-step {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--rain);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .rain-step .letter {
+    font-size: 1.5rem; font-weight: 700; color: var(--rain); line-height: 1;
+  }
+  .rain-step .name { font-weight: 600; letter-spacing: 0.04em; }
+  .rain-step .desc { color: var(--muted); font-size: 0.92rem; margin-top: 6px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .open-q { border-left: 3px solid var(--warn); padding-left: 14px; }
+
+  /* ---------- comment feature ---------- */
+  #comment-btn {
+    position: absolute;
+    z-index: 9999;
+    display: none;
+    background: var(--accent);
+    color: #fffaf3;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  }
+  #comment-btn:hover { filter: brightness(1.08); }
+
+  #comment-pop {
+    position: absolute;
+    z-index: 10000;
+    display: none;
+    width: 320px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.55);
+  }
+  #comment-pop .quoted {
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding: 4px 0 4px 10px;
+    margin-bottom: 10px;
+    max-height: 70px;
+    overflow-y: auto;
+    font-style: italic;
+  }
+  #comment-pop textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+    font: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 70px;
+  }
+  #comment-pop .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #fffaf3; border-color: transparent; font-weight: 600; }
+  .btn:hover { filter: brightness(1.08); }
+
+  mark.user-hl { background: rgba(110,168,254,0.28); border-radius: 3px; padding: 0 1px; }
+  .milestone { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .milestone > summary { cursor: pointer; padding: 12px 16px; font-weight: 600; color: var(--text); list-style: none; display: flex; align-items: center; gap: 10px; }
+  .milestone > summary::-webkit-details-marker { display: none; }
+  .milestone > summary::before { content: "▸"; color: var(--accent); transition: transform .15s ease; }
+  .milestone[open] > summary::before { transform: rotate(90deg); }
+  .milestone .ms-tag { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 9px; }
+  .milestone ul { margin: 0; padding: 4px 18px 16px 44px; }
+  .milestone li { margin: 5px 0; color: var(--text); }
+
+  #user-comments .empty { color: var(--muted); font-style: italic; }
+  .comment-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .comment-item .ref {
+    font-size: 0.82rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+  .comment-item .ref.general {
+    font-style: normal;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.7rem;
+    color: var(--accent);
+  }
+  .comment-item .body { white-space: pre-wrap; }
+  .comment-item .meta { font-size: 0.72rem; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .comment-item .del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.78rem; }
+  .count-chip {
+    font-size: 0.78rem; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; margin-left: 8px;
+  }
+  /* ---------- editable text ---------- */
+  [contenteditable="true"] {
+    outline: 2px dashed var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+  }
+  #edit-toolbar {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 10001;
+    display: flex;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 0 10px 30px rgba(120,80,40,0.22);
+    transition: opacity 0.25s ease;
+  }
+  #edit-toolbar.empty { display: none; }
+  #general-comment-btn {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 10001;
+    background: var(--accent);
+    color: #fffaf3;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 16px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(120,80,40,0.28);
+  }
+  #general-comment-btn:hover { filter: brightness(1.06); }
+  #edit-hint {
+    font-size: 0.72rem; color: var(--muted);
+    align-self: center; padding: 0 6px; max-width: 150px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="badge">Implementation Plan · v2</span>
+    <h1>RainWall v2</h1>
+    <p>A Chrome extension that blocks distracting websites and replaces them with a deliberate pause. The moment you open a blocked site, the extension interrupts the automatic habit, adds a small amount of friction, and invites you to notice how you feel and why you want to be there — giving you a real chance to decide whether to continue. The reflections you log build up over time, surfacing the patterns behind the habit and giving you something concrete to work on.</p>
+    <p style="font-size:0.85rem; color:var(--muted); margin-top:14px;">Tip: select any text on this page to leave a comment. Comments collect at the bottom.</p>
+  </header>
+
+  <section>
+    <h2><span class="num">1</span> Concept</h2>
+    <p class="lead">When the user opens a blocked website, the extension covers it with a full-screen overlay before the page becomes usable. Nothing on the site is reachable until the user either leaves or completes the overlay.</p>
+
+    <p>Every blocked website is sorted into one of two categories, and the user assigns the category themselves in the extension's settings/popup. The category determines what happens when the user's time runs out.</p>
+
+    <div class="two-col">
+      <div class="card distract">
+        <h3>Distraction <span class="pill distract">heavy gate</span></h3>
+        <p>Sites the user considers <em>purely</em> a distraction, with no real upside — for example TikTok or Twitch. These get the most demanding gate. The user can log a craving and leave in seconds, but actually getting in requires completing the full reflection practice, and the site closes itself when the time is up.</p>
+      </div>
+      <div class="card mixed">
+        <h3>Dual-use <span class="pill mixed">light gate</span></h3>
+        <p>Sites that can genuinely be useful but also pull the user into distraction — for example YouTube, Reddit, or Facebook. These get a lighter gate that simply asks what the user intends to do and for how long. When the time is up the site stays open, rather than closing mid-task.</p>
+      </div>
+    </div>
+
+    <p style="margin-top:16px;">The user manages which sites are blocked, and which category each one belongs to, from the extension's settings (see section 6).</p>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> The intercept overlay</h2>
+    <p class="lead">The overlay is the heart of the extension. It opens automatically on any blocked site and starts with a small craving capture before asking the user whether they want to leave, continue productively, or intentionally enter a distraction session.</p>
+
+    <h3>The craving log — the first decision point</h3>
+    <p>The first screen shows one text box for capturing the craving or urge that prompted opening the site. Under the text box are two actions: <strong>“Continue to the website”</strong> on the left, and <strong>“Log craving and close”</strong> on the lower right. Logging and closing remains the easiest exit path: the user writes a sentence about what they're feeling or wanting, clicks the button, and the tab closes.</p>
+    <p>If the user clicks <strong>“Continue to the website”</strong>, the overlay asks what kind of entry they are choosing. Two buttons appear: <strong>“I want to distract myself”</strong> on the left in a red/danger treatment, and <strong>“I need to do something productive”</strong> on the right in a calmer productive treatment.</p>
+
+    <div class="two-col">
+      <div class="card distract">
+        <h3>Distraction entry — “I want to distract myself”</h3>
+        <p>Choosing the distraction path reveals the complete four-step RAIN reflection practice (detailed in section 3), followed by a time selector. The user must work through all four steps before the site will open. On submission, the reflection is logged and a timed session begins. <strong>When the timer ends, the tab closes automatically.</strong></p>
+      </div>
+      <div class="card mixed">
+        <h3>Productive entry — “I need to do something productive”</h3>
+        <p>Choosing the productive path reveals the time selection slider and an <strong>“Open website”</strong> button to the right. The minimum duration is 15 minutes. On submission, the craving note and chosen duration are logged and a productive timed session begins.</p>
+        <p><strong>When the timer ends, the site does not close.</strong> Instead of re-covering the page, a small floating panel appears in the top-right corner of the site asking the user to note their progress — what's done and what's left — and offering to extend the time. The user cannot extend without entering a progress note.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> The reflection practice (RAIN)</h2>
+    <p class="lead">The distraction entry flow walks through RAIN, a four-step mindfulness sequence for working with cravings and difficult emotions: Recognize, Allow, Investigate, Nurture. Each step maps to a specific control in the overlay.</p>
+    <div class="rain-grid">
+      <div class="rain-step">
+        <span class="letter">R</span> <span class="name">Recognize</span>
+        <div class="desc">A two-column recognition layout. The left column asks, “Which part of your body feels disturbed or activated?” and shows a grid of physical-sensation buttons such as face, top of the head, back of the head, chest, hands, feet, stomach, back, and genitalia. The right column shows a two-phase emotion picker — six broad feelings first, then more specific emotions once one is chosen — so the user can name both the body signal and the feeling.</div>
+      </div>
+      <div class="rain-step">
+        <span class="letter">A</span> <span class="name">Allow</span>
+        <div class="desc">An adjustable physiological sigh exercise. The user is guided through a double inhale followed by a long exhale, repeated for a chosen number of rounds. Pace and rounds are adjustable, and the exercise must be completed to move on.</div>
+      </div>
+      <div class="rain-step">
+        <span class="letter">I</span> <span class="name">Investigate</span>
+        <div class="desc">A step-by-step checklist for tracing what triggered the craving. The checklist should help the user identify the immediate cue, preceding activity, emotional context, unmet need, and automatic story or impulse that led to opening the site.</div>
+      </div>
+      <div class="rain-step">
+        <span class="letter">N</span> <span class="name">Nurture</span>
+        <div class="desc">A free-text box asking what the user would like to do instead of indulging the craving. This turns the practice toward a concrete alternative action rather than only describing the feeling.</div>
+      </div>
+    </div>
+
+    <h3>Recognize — canonical body and emotion options</h3>
+    <p>Body locations are a single multi-select list. Emotions use a <strong>two-phase picker</strong>: the user first sees six broad feelings, and selecting one reveals a smaller set of more specific emotions under it. Both the broad feeling and the specific one are kept. Each entry has a stable key (stored) and a display label (shown). A free-text <strong>“Something else”</strong> option lets the user add a value the lists do not cover. These are starting lists meant to be refined.</p>
+    <p>Storage shapes (see the event schema spec): <code>bodySensation</code> is a flat array of body-location keys. <code>emotion</code> is an array of <code>{ primary, specific }</code> objects, where <code>specific</code> is <code>null</code> if the user picked a broad feeling without drilling in, and the same <code>primary</code> repeats once per chosen specific. Example: <code>[{ primary: "anxious", specific: "overwhelmed" }, { primary: "bored", specific: "restless" }]</code>.</p>
+    <div class="two-col">
+      <div class="card">
+        <h3>Body locations</h3>
+        <ul>
+          <li><code>head</code> — Head</li>
+          <li><code>face</code> — Face</li>
+          <li><code>jaw</code> — Jaw</li>
+          <li><code>eyes</code> — Eyes</li>
+          <li><code>throat</code> — Throat</li>
+          <li><br></li>
+          <li><code>shoulders</code> — Shoulders</li>
+          <li><code>chest</code> — Chest</li>
+          <li><code>stomach</code> — Stomach / gut</li>
+          <li><code>back</code> — Back</li>
+          <li><code>hands</code> — Hands / arms</li>
+          <li><code>legs</code> — Legs / feet</li>
+          <li><code>pelvis</code> — Pelvis / genitals</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Emotions — phase 1 (broad) → phase 2 (specific)</h3>
+        <p style="margin:0 0 8px; color:var(--muted); font-size:0.85rem;">Six broad feelings shown first; the specifics under each appear only after it is chosen.</p>
+        <p style="margin:0 0 2px; font-weight:600;"><code>anxious</code> — Anxious</p>
+        <ul style="margin-top:2px;">
+          <li><code>worried</code> — Worried</li>
+          <li><code>tense</code> — Tense</li>
+          <li><code>overwhelmed</code> — Overwhelmed</li>
+          <li><code>stressed</code> — Stressed</li>
+          <li><code>panicky</code> — Panicky</li>
+        </ul>
+        <p style="margin:8px 0 2px; font-weight:600;"><code>sad</code> — Sad</p>
+        <ul style="margin-top:2px;">
+          <li><code>lonely</code> — Lonely</li>
+          <li><code>empty</code> — Empty / numb</li>
+          <li><code>disappointed</code> — Disappointed</li>
+          <li><code>hopeless</code> — Hopeless</li>
+          <li><code>hurt</code> — Hurt</li>
+        </ul>
+        <p style="margin:8px 0 2px; font-weight:600;"><code>angry</code> — Angry</p>
+        <ul style="margin-top:2px;">
+          <li><code>frustrated</code> — Frustrated</li>
+          <li><code>irritated</code> — Irritated</li>
+          <li><code>resentful</code> — Resentful</li>
+          <li><code>impatient</code> — Impatient</li>
+        </ul>
+        <p style="margin:8px 0 2px; font-weight:600;"><code>ashamed</code> — Ashamed</p>
+        <ul style="margin-top:2px;">
+          <li><code>guilty</code> — Guilty</li>
+          <li><code>embarrassed</code> — Embarrassed</li>
+          <li><code>inadequate</code> — Inadequate</li>
+          <li><code>regretful</code> — Regretful</li>
+        </ul>
+        <p style="margin:8px 0 2px; font-weight:600;"><code>bored</code> — Bored</p>
+        <ul style="margin-top:2px;">
+          <li><code>restless</code> — Restless</li>
+          <li><code>tired</code> — Tired / drained</li>
+          <li><code>understimulated</code> — Understimulated</li>
+          <li><code>numb</code> — Numb</li>
+          <li><code>antsy</code> — Antsy</li>
+        </ul>
+        <p style="margin:8px 0 2px; font-weight:600;"><code>content</code> — Content</p>
+        <ul style="margin-top:2px;">
+          <li><code>calm</code> — Calm</li>
+          <li><code>excited</code> — Excited</li>
+          <li><code>curious</code> — Curious</li>
+          <li><code>relieved</code> — Relieved</li>
+          <li><code>satisfied</code> — Satisfied</li>
+        </ul>
+      </div>
+    </div>
+
+    <p style="margin-top:16px;">After the four steps the user chooses how long the session should last using a simple time selector — a small set of preset durations with 15 minutes as the minimum (for example 15, 30, 45) presented as a slider, with one preset selected by default. The user picks a length and submits; the entire reflection, including the chosen duration, is logged to the backend.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> Sessions and timers</h2>
+    <p class="lead">Every granted session runs its own countdown for one specific website, independent of any other site. How widely that session applies depends on which path granted it.</p>
+    <ul>
+      <li><strong>Productive sessions are shared across tabs.</strong> Once the user has been granted productive access to a dual-use site, that site is unblocked in every tab for the duration of the session. Opening the same site in a second tab does not trigger the overlay again. User-facing copy should call this a <strong>productive session</strong>, because the user has stated a specific useful intention.</li>
+      <li><strong>Distraction sessions are limited to one active tab.</strong> Completing the reflection ritual creates one allowed tab attachment for that domain. Reloading the page or navigating to another page on the same blocked domain in that tab keeps the permission, but opening the same domain in a different tab triggers a fresh overlay.</li>
+      <li><strong>Attached-tab ownership ends when the tab leaves the domain.</strong> If a distraction session's attached tab navigates to a URL outside the session domain, end the session immediately and cancel its warning and expiry alarms. Do not transfer the unused time to another tab. Navigating back requires a new reflection and session.</li>
+      <li>While a session is active, a small countdown indicator is shown on the page so the user always knows how much time is left. It can be moved between the four corners of the screen so it never sits over something the user needs to read.</li>
+      <li><strong>Sessions warn before closing.</strong> Five minutes before a productive or distracting session ends, the countdown shifts into a warning state so the user knows the session will end soon and in the case of a distracting session that the tab will close soon. When the timer reaches zero, if the user is in a distracting session the tab closes automatically even if the user is actively using the page. If the user is in a productive session, the page is softly blocked: the site is dimmed and the timer turns into a progress panel with a text box for task progress, a time slider, an extend button, and a close-tab button. The user must enter progress before extending, close, or otherwise respond before continuing normally.</li>
+      <li><strong>Distraction session restart recovery.</strong> If the browser restarts while a distraction session is still unexpired, the first matching tab that asks for access can claim the restored session as the new single allowed tab. Other tabs for that domain remain blocked. If the attached tab closes or leaves the session domain, the session is removed.</li>
+    </ul>
+    <h3>What happens when the timer ends</h3>
+    <table>
+      <tbody><tr><th>Category</th><th>On timer end</th></tr>
+      <tr><td>Distraction</td><td>The user gets a 5-minute warning, then the tab closes automatically.</td></tr>
+      <tr><td>Productive session</td><td>The site stays open but is dimmed by a softblock. The timer turns into a progress panel where the user notes progress, chooses more time, and either extends the session or closes the tab. A non-empty progress note is required to extend. Extensions are unlimited.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> Backend — n8n webhook</h2>
+    <p class="lead">There is no sign-in for now. This is a deliberately temporary setup to find out whether the extension is actually useful and the idea works before investing in real infrastructure. The user pastes a single webhook URL into the settings, and every logged event is sent there as a POST request; an n8n workflow on a home server receives it and handles storage.</p>
+    <ul>
+      <li>Each event is sent as JSON describing the event type (a craving log, a distraction entry, a productive entry, a session extension, or a session ending), the site and its category, the log note, the body sensation and emotion tags, the trigger checklist, the nurture intention, the chosen duration, any progress notes, close-action details, and a timestamp.</li>
+      <li><strong>Temporary outages do not lose events.</strong> When a request fails, the event is saved locally and retried later with spaced backoff, so reflections logged while offline still make it through once the server returns.</li>
+      <li>Later, the webhook can be replaced with a proper backend and accounts (for example Supabase) once the extension has proven its worth.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span> Settings</h2>
+    <p class="lead">The extension's popup is where the user configures everything. The whole model depends on the user deciding what's blocked and how.</p>
+    <ul>
+      <li><strong>Site manager.</strong> Add or remove the websites the user wants blocked, and set each one's category (distraction or dual-use). The user can enter either a full URL such as <code>https://www.youtube.com</code> or a plain domain such as <code>youtube.com</code>; the extension normalizes the input into a site rule. The category can be changed at any time.</li>
+      <li><strong>Allowed subdomains.</strong> Sometimes a domain is blocked but a specific subdomain of it should always be allowed through. For example, the user might block <code>youtube.com</code> as a distraction while keeping <code>music.youtube.com</code> on an allow list, so listening to music is never interrupted. The settings let the user maintain this list of exceptions.</li>
+      <li><strong>Tracker label &amp; title rewriting.</strong> Each dual-use site has a productive-session tracker label, defaulting to a readable value such as <code>productive-youtube</code>. An optional <strong>Advanced configuration</strong> disclosure lets the user define a per-site title replacement rule — a regex pattern, replacement text (capture groups supported; trimmed, non-empty, no newlines, at most 50 characters), and a case-insensitive toggle that is on by default — with a live preview to test it before saving. When no rule is configured, productive sessions leave page titles untouched.</li>
+      <li><strong>Webhook URL.</strong> The address logged events are sent to.</li>
+      <li><strong>Today summary.</strong> A small local overview of the day — how many cravings the user logged and how many sessions the user started — shown directly in the popup.</li>
+      <li><br></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span> File structure <span class="pill">MV3 · no bundler</span></h2>
+<pre>manifest.json
+background/background.js     - session &amp; timer tracking, webhook POST + retry queue, closing tabs
+content/content.js          - detect the site, build the overlay, show the countdown, relabel productive-session tab titles
+content/content.css
+popup/popup.html / .js / .css - site manager, allowed subdomains, tracker labels, webhook, today summary
+icons/</pre>
+  </section>
+
+  <section>
+    <h2><span class="num">8</span> Technical suggestions</h2>
+    <p class="lead">These are implementation notes to keep v2 reliable under Manifest V3 while preserving the current no-bundler, browser-ready architecture.</p>
+
+    <h3>Background-owned sessions and timers</h3>
+    <p>Design session and timer state to live in <code>background/background.js</code> from the beginning. Content scripts can render overlays, countdowns, warnings, and expiry panels, but the background service worker should be the source of truth for active sessions, tab IDs, domain scopes, expiry times, and close-tab behavior.</p>
+    <p>Use <code>chrome.alarms</code> for session expiry because Manifest V3 service workers can sleep. The content script can still run a local visual countdown, but the background alarm is what enforces the actual expiry action.</p>
+
+    <h3>Flicker-free blocking</h3>
+    <p>Compile enabled blocked-site rules into persistent dynamic content-script registrations instead of running a static <code>&lt;all_urls&gt;</code> script. A managed-host runtime registration handles access checks, overlays, session UI, SPA navigation, and productive relabeling; a separate per-domain pre-hide registration applies the minimal document-start hiding state. Mount each RainWall overlay inside a closed shadow root on a deterministic light-DOM host so page CSS cannot restyle overlay internals and overlay component styles cannot leak into the page. Keep pre-hide as extension-packaged document-level CSS because it must affect page content before the shadow root exists, and do not rely on page-owned or CSP-approved inline styles. Use wildcard-host match patterns such as <code>*://*.youtube.com/*</code>, which cover both the apex and descendants, and exact-host <code>excludeMatches</code> entries for allowed hosts. Unmanaged and allowed hosts should execute no RainWall code and send no access-check message.</p>
+    <p>Keep pre-hide active for ordinary blocked access and all distraction sessions. Because productive sessions grant domain-wide access, suspend only that domain's pre-hide registration while a productive session is active, while keeping its runtime registration installed. Reconcile deterministic registrations incrementally from settings and active productive-session state after install/update, relevant settings changes, service-worker startup, and productive-session lifecycle changes, with <code>persistAcrossSessions: true</code>. Existing tabs still require explicit cleanup or re-check messages because changing a registration affects future documents, not code or CSS already injected.</p>
+
+    <h3>Permissions</h3>
+    <p>Dynamic content-script registration only works for hosts the extension already has permission for, and the blocklist is user-defined at runtime, so v2 declares the broad <code>&lt;all_urls&gt;</code> host permission rather than requesting host access per added site. This avoids a permission prompt on every "Add site" — which would add friction to the core flow — and matches what mainstream site blockers do. Crucially, holding the permission is not the same as using it: RainWall still <em>registers</em> only on the user's blocked and allowed hosts, so its code executes nowhere else. The store-review justification is simply that a user-configurable site blocker must be able to observe user-selected sites.</p>
+    <p>Manifest permissions: <code>"scripting"</code> (dynamic registration), <code>"storage"</code> (settings, sessions, event queue), <code>"alarms"</code> (session warning/expiry and daily retention), and <code>"tabs"</code> (close attached/expired tabs and read titles+URLs for the close-all confirmation). Host access: <code>"host_permissions": ["&lt;all_urls&gt;"]</code>.</p>
+
+    <h3>Session record shape</h3>
+<pre>{
+  id,
+  normalizedDomain,
+  category,
+  mode: "distraction" | "productive",
+  scope: "attached-tab" | "domain",
+  attachedTabId,
+  startedAt,
+  endsAt,
+  warningAt,
+  logNote,
+  status
+}</pre>
+    <p>Distraction sessions use <code>scope: "attached-tab"</code>: the session belongs to one domain but can only be attached to one tab. Productive sessions use <code>scope: "domain"</code> so every matching tab can share the same granted session until the timer expires.</p>
+    <p>If Chrome restarts during an unexpired distraction session, the first matching tab that requests access claims the session as the new <code>attachedTabId</code>. The background service worker should listen to <code>chrome.tabs.onRemoved</code> and remove the distraction session permission when the attached tab closes manually or is closed by the extension. It should also listen to <code>chrome.tabs.onUpdated</code> URL changes and end the session when the attached tab leaves <code>normalizedDomain</code>, cancelling both session alarms. Before an expiry alarm closes a distraction tab, re-read the tab with <code>chrome.tabs.get</code> and close it only if its current URL still matches the session domain.</p>
+
+    <h3>Storage schema</h3>
+    <p>Instead of storing blocked sites as a plain array of strings, store structured rules that include category and enabled state. User input can still be flexible: <code>https://www.youtube.com</code>, <code>www.youtube.com</code>, and <code>youtube.com</code> should normalize into a consistent site rule.</p>
+    <p>Use a storage-tier split: settings belong in <code>chrome.storage.sync</code>, while event history, unsynced events, and retry state belong in <code>chrome.storage.local</code> so the offline queue does not hit sync quotas.</p>
+<pre>{
+  blockedSites: [
+    {
+      domain: "youtube.com",
+      category: "dual-use",
+      enabled: true,
+      trackerLabel: "productive-youtube",
+      titleReplacement: null
+    },
+    {
+      domain: "tiktok.com",
+      category: "distraction",
+      enabled: true
+    }
+  ],
+  allowedHosts: ["music.youtube.com"],
+  webhookUrl: "",
+  timerPosition: "top-right"
+}</pre>
+    <p>Domain matching should block the normalized domain the user registered and all its subdomains unless a host is explicitly present in the allowed-subdomains list. v2 does not need public-suffix/eTLD+1 logic: if the user wants to block <code>youtube.co.uk</code>, they register it as a separate site rule.</p>
+
+    <h3>Productive session relabeling</h3>
+    <p>During an active productive session for a dual-use site, content scripts rewrite the tab title for every matching existing or newly opened tab so tools such as RescueTime can distinguish intentional productive use from ordinary distracted browsing. Each dual-use site stores an optional <code>titleReplacement</code> rule — a regex <code>pattern</code>, <code>replaceWith</code> text, and <code>flags</code> (defaulting to <code>gi</code>) — configured under the popup's Advanced configuration disclosure. The content script applies <code>document.title.replace(new RegExp(pattern, flags), replaceWith)</code>; for example replacing <code>youtube</code> with <code>productive-youtube</code> turns <code>video title - youtube</code> into <code>video title - productive-youtube</code>. Replacement text supports capture groups (<code>$1</code>) and must be trimmed, non-empty, newline-free, and at most 50 characters, and the regex must compile before the rule can be saved. When no rule is configured, titles are left unchanged. When the productive session expires the title becomes <code>RainWall - Expired session</code> until the session is renewed or the tab closes.</p>
+    <p>Because sites such as YouTube, Reddit, and Facebook are Single Page Applications that update <code>&lt;title&gt;</code> during navigation, title relabeling should use a <code>MutationObserver</code> on the title element, attached only when a replacement rule is configured. Whenever the site changes the base title, the content script reapplies the replacement rule to the new title, guarding against observer loops by tracking when it is the one writing the title.</p>
+    <p>v2 should not rewrite the visible URL. A content script cannot change the page origin from something like <code>youtube.com</code> to a fake domain, and same-origin path rewrites via <code>history.replaceState</code> can fight site routers such as YouTube's SPA navigation. Title relabeling is the safer first implementation.</p>
+
+    <h3>Event schema</h3>
+    <p>Logged events should use canonical event types and include a generated <code>eventId</code> so the n8n workflow can safely ignore duplicates caused by retries.</p>
+    <ul>
+      <li><code>craving_logged</code> — the user logged an urge and left immediately, or started a distraction session.</li>
+      <li><code>productive_session_logged</code> — the user started a productive session and logged the productive entry note.</li>
+      <li><code>session_started</code> — the user completed the appropriate entry flow and started a timed session.</li>
+      <li><code>session_extended</code> — the user extended a productive session from the expiry panel.</li>
+      <li><code>session_ended</code> — a session ended before timer expiry for a recorded lifecycle reason, such as an attached distraction tab leaving its domain.</li>
+      <li><code>session_expired</code> — a timer reached zero.</li>
+      <li><code>productive_progress_logged</code> — the user recorded progress after a productive session expired.</li>
+      <li><code>tab_closed</code> — the extension completed one close action for distraction expiry or productive close-all handling.</li>
+    </ul>
+<pre>{
+  eventId,
+  eventType,
+  timestamp,
+  site: {
+    hostname,
+    normalizedDomain,
+    category
+  },
+  session: {
+    id,
+    durationMinutes,
+    startedAt,
+    endedAt,
+    endReason
+  },
+  reflection: {
+    logNote,
+    bodySensation,        // array of selected body-part tags
+    emotion,              // array of { primary, specific } objects
+    triggerChecklist,     // { cue, precedingActivity, emotionalContext, unmetNeed, story }
+    nurtureIntention,
+    progress
+  },
+  tab: {
+    closeActionId,
+    closedTabs: [{ id, title, url, result, error }]
+  }
+}</pre>
+
+    <h3>Offline queue</h3>
+    <p>Every event should be written to <code>chrome.storage.local</code> before sending to the webhook. If the POST fails, keep it in a retry queue and send it again later using spaced backoff: 5 minutes, 10 minutes, 30 minutes, 1 hour, 6 hours, then daily. Track local delivery with <code>eventStatus</code>: <code>pending</code>, <code>retrying</code>, <code>synced</code>, or <code>discarded</code>. Successful delivery marks the event as synced rather than deleting the only local copy immediately.</p>
+    <p>When a session entry creates both an entry-log event and <code>session_started</code>, write both local records in the same background flow before attempting webhook sync, using the same <code>session.id</code> to relate them. Prefer storing the entry-log event first so local history reads chronologically.</p>
+    <p>Add a retention policy so local storage cannot grow forever. Unsynced events should retry until delivered or until they are one month old; after that, mark them discarded with the final error and keep them hidden from normal user-facing UI. Synced events older than 14 days can be pruned, and total local event history should be capped at roughly 1,000 items.</p>
+
+    <h3></h3>
+    <p></p>
+  </section>
+
+  <section>
+    <h2><span class="num">9</span> Project milestones</h2>
+    <p class="lead">The platform and state-management pieces come first so the overlay UI is built on top of reliable session behavior.</p>
+
+    <details class="milestone" open="">
+      <summary><span class="ms-tag">M0</span> Define technical specs</summary>
+      <ul>
+        <li>Write the domain matching spec: URL normalization, registered-domain blocking, subdomain matching, allowed-subdomain exceptions, and the decision not to use public-suffix/eTLD+1 logic in v2.</li>
+        <li>Write the session lifecycle spec: access checks, session creation, shared productive sessions, single attached-tab distraction sessions, restart claiming, tab-close cleanup, 5-minute warning timing, expiry behavior, extension flow, and tab closure.</li>
+        <li>Write the event schema spec: canonical event types, required fields, optional fields, local IDs, retry behavior, and n8n webhook payload shape.</li>
+        <li>Write the productive relabeling spec: per-site tracker labels, title rewrite behavior for existing and future tabs, SPA title observer behavior.</li>
+        <li>Write the flicker-free blocking spec: managed-host dynamic registrations, per-domain pre-hide behavior, productive-session suspension, registration reconciliation, overlay mounting after DOM readiness, and cleanup after access is granted.</li>
+        <li>Write the retention spec for local events: keep unsynced events, prune old synced events, and cap total local history.</li>
+        <li>Use those specs as the implementation contract for the later milestones.</li>
+      </ul>
+    </details>
+
+    <details class="milestone" open="">
+      <summary><span class="ms-tag">M1</span> Storage schema, domain matching, and popup site manager</summary>
+      <ul>
+        <li>Define the structured settings schema for blocked site rules, categories, allowed hosts, webhook URL, timer position, and per-site tracker labels.</li>
+        <li>Implement URL/domain normalization so users can enter either full URLs or plain domains.</li>
+        <li>Implement normalized registered-domain blocking with allowed-subdomain exceptions, without public-suffix/eTLD+1 parsing in v2.</li>
+        <li>Build the popup site manager: add/remove sites, assign category, enable/disable rules, edit allowed subdomains, and customize tracker labels.</li>
+        <li>Persist settings in <code>chrome.storage.sync</code>; reserve <code>chrome.storage.local</code> for event history and retry queue data.</li>
+        <li>Compile enabled blocked-site rules and exact allowed-host exceptions into persistent dynamic runtime and pre-hide content-script registrations.</li>
+      </ul>
+    </details>
+
+    <details class="milestone" open="">
+      <summary><span class="ms-tag">M2</span> Background-owned sessions, alarms, and messaging</summary>
+      <ul>
+        <li>Implement session and timer ownership in <code>background/background.js</code> from the beginning.</li>
+        <li>Use <code>chrome.alarms</code> to enforce session expiry under Manifest V3.</li>
+        <li>Implement content/background messages for checking access, starting sessions, claiming restored sessions, extending sessions, warnings, expiry, and tab closure.</li>
+        <li>Implement flicker-free blocking at <code>document_start</code>: pre-hide managed hosts with extension-packaged CSS before the access round-trip, mount the overlay in a closed shadow root once the DOM is ready, and keep unmanaged and allowed hosts free of RainWall scripts.</li>
+        <li>Keep runtime registration active but suspend per-domain pre-hide during productive sessions; never suspend it globally for attached-tab distraction sessions.</li>
+        <li>Implement session scope rules: dual-use sites create productive sessions shared across matching tabs, while distraction sessions are limited to one attached tab.</li>
+        <li>Remove a distraction session when its attached tab is closed manually or by the extension.</li>
+        <li>End a distraction session and cancel its alarms when its attached tab navigates outside the session domain. Revalidate the tab's current URL at expiry before closing it.</li>
+        <li>Show the countdown indicator from content scripts while relying on the background state for authority.</li>
+      </ul>
+    </details>
+
+    <details class="milestone" open="">
+      <summary><span class="ms-tag">M3</span> Craving log and productive quick entry</summary>
+      <ul>
+        <li>Build the overlay's progressive layout: craving text box first, then the "Log craving and close" and "Continue to the website" actions.</li>
+        <li>After continue, show the two path-selection buttons: "I want to distract myself" in a red/danger treatment and "I need to do something productive" in a calmer productive treatment.</li>
+        <li>Implement the quick productive entry flow: duration slider plus the "Open website" action.</li>
+        <li>Start productive domain sessions for dual-use sites from the background service worker.</li>
+        <li>Relabel the titles of matching tabs during active productive sessions using each site's tracker label, and keep the label applied with a <code>MutationObserver</code> when SPA navigation changes the title.</li>
+        <li>Store events in <code>chrome.storage.local</code> before webhook sync exists.</li>
+      </ul>
+    </details>
+
+    <details class="milestone" open="">
+      <summary><span class="ms-tag">M4</span> Distraction RAIN flow</summary>
+      <ul>
+        <li>Build the full RAIN flow for distraction entry: two-column body sensation and emotion recognition, adjustable physiological sigh breathing, trigger checklist, and alternative-action nurture textbox.</li>
+        <li>Add the duration selector with 15 minutes as the minimum preset and start a one-attached-tab session on submit.</li>
+        <li>Show a warning state 5 minutes before the distraction tab closes.</li>
+        <li>Auto-close the tab when the distraction timer ends.</li>
+      </ul>
+    </details>
+
+    <details class="milestone">
+      <summary><span class="ms-tag">M5</span> Productive-session softblock and summary</summary>
+      <ul>
+        <li>Build the softblock that dims the page when a productive session ends.</li>
+        <li>Turn the timer into a progress panel with progress notes, a duration slider, an extend button, and a close-tab button. Disable or reject extension until the progress note is non-empty.</li>
+        <li>Keep the site open on expiry, but prevent normal use until the user extends, closes, or responds to the panel.</li>
+        <li>Add the "today summary" overview to the popup.</li>
+      </ul>
+    </details>
+
+    <details class="milestone" open="">
+      <summary><span class="ms-tag">M6</span> Backend sync, QA, and polish</summary>
+      <ul>
+        <li>Add the configurable webhook URL setting and POST canonical events as JSON.</li>
+        <li>Build the <code>chrome.storage.local</code> offline retry queue with retention and pruning so no event is lost when the server is unreachable and local storage does not grow forever.</li>
+        <li>Manual QA across distraction and dual-use sites; verify storage persistence, session scope, restart restore/claim behavior, tab-close cleanup, leaving-domain cleanup before and during warning, navigation-versus-expiry races, alarm expiry, warning behavior, productive title relabeling under SPA navigation, flicker-free blocking, productive softblock behavior, and retry/pruning behavior.</li>
+        <li>Visual and copy polish, then package for distribution.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="num">10</span> Open questions &amp; feedback</h2>
+  </section>
+
+  <section id="user-comments">
+    <h2><span class="num">★</span> User comments <span class="count-chip" id="comment-count">0</span></h2>
+    <div class="empty" id="comments-empty" style="display: block;">No comments yet — select any text above and click “Comment”.</div>
+    <div id="comments-list"></div>
+  </section>
+
+</div>
+
+<!-- edit toolbar -->
+<div id="edit-toolbar" class="empty">
+  <span id="edit-hint"></span>
+  <span id="save-status" style="color: var(--muted);"></span>
+</div>
+
+<!-- general comment button (always available, bottom-right) -->
+<button id="general-comment-btn" title="Add a general comment">💬 Add general comment</button>
+
+<!-- floating comment UI -->
+<button id="comment-btn" style="display: block; top: 2956.73px; left: 623.281px;">💬 Comment</button>
+<div id="comment-pop" style="left: 911.5px; top: 7090.16px; display: none;">
+  <div class="quoted" id="comment-quoted"></div>
+  <textarea id="comment-input" placeholder="Write your comment..."></textarea>
+  <div class="row">
+    <button class="btn" id="comment-cancel">Cancel</button>
+    <button class="btn primary" id="comment-save">Add comment</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const btn = document.getElementById('comment-btn');
+  const pop = document.getElementById('comment-pop');
+  const quoted = document.getElementById('comment-quoted');
+  const input = document.getElementById('comment-input');
+  const saveBtn = document.getElementById('comment-save');
+  const cancelBtn = document.getElementById('comment-cancel');
+  const list = document.getElementById('comments-list');
+  const empty = document.getElementById('comments-empty');
+  const countChip = document.getElementById('comment-count');
+
+  let savedRange = null;     // the Range the user selected
+  let savedText = '';        // its plain text
+
+  function insideCommentUI(node) {
+    const gen = document.getElementById('general-comment-btn');
+    return pop.contains(node) || btn.contains(node) ||
+      (gen && gen.contains(node)) ||
+      document.getElementById('user-comments').contains(node);
+  }
+
+  // Show the floating button after a selection is made
+  document.addEventListener('mouseup', function (e) {
+    if (insideCommentUI(e.target)) return;
+    setTimeout(function () {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) { hideBtn(); return; }
+      const text = sel.toString().trim();
+      if (!text) { hideBtn(); return; }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      if (!rect || (rect.width === 0 && rect.height === 0)) { hideBtn(); return; }
+      savedRange = range.cloneRange();
+      savedText = text;
+      btn.style.top = (window.scrollY + rect.top - 42) + 'px';
+      btn.style.left = (window.scrollX + rect.left + rect.width / 2 - 45) + 'px';
+      btn.style.display = 'block';
+    }, 0);
+  });
+
+  function hideBtn() { btn.style.display = 'none'; }
+  function hidePop() { pop.style.display = 'none'; input.value = ''; }
+
+  btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  btn.addEventListener('click', function () {
+    if (!savedRange) return;
+    const rect = savedRange.getBoundingClientRect();
+    let left = window.scrollX + rect.left;
+    const maxLeft = window.scrollX + document.documentElement.clientWidth - 340;
+    if (left > maxLeft) left = maxLeft;
+    if (left < 10) left = 10;
+    pop.style.top = (window.scrollY + rect.bottom + 8) + 'px';
+    pop.style.left = left + 'px';
+    quoted.textContent = '“' + savedText + '”';
+    pop.style.display = 'block';
+    hideBtn();
+    input.focus();
+  });
+
+  cancelBtn.addEventListener('click', function () { hidePop(); });
+
+  // General comment: open the popup with no quoted text, anchored bottom-right.
+  const generalBtn = document.getElementById('general-comment-btn');
+  generalBtn.addEventListener('click', function () {
+    savedRange = null;
+    savedText = '';
+    quoted.textContent = 'General comment (not tied to any text)';
+    const w = 320;
+    let left = window.scrollX + document.documentElement.clientWidth - w - 22;
+    if (left < 10) left = 10;
+    pop.style.left = left + 'px';
+    pop.style.top = (window.scrollY + Math.max(60, document.documentElement.clientHeight - 280)) + 'px';
+    pop.style.display = 'block';
+    hideBtn();
+    input.focus();
+  });
+
+  saveBtn.addEventListener('click', function () {
+    const body = input.value.trim();
+    if (!body) { input.focus(); return; }
+    // Highlight the selected text in place (best-effort)
+    let ref = savedText;
+    try {
+      if (savedRange) {
+        const mark = document.createElement('mark');
+        mark.className = 'user-hl';
+        savedRange.surroundContents(mark);
+      }
+    } catch (err) {
+      // surroundContents fails across element boundaries — that's fine, skip the highlight
+    }
+    addCommentEl(ref, body, new Date().toISOString());
+    refreshState();
+    hidePop();
+    window.getSelection().removeAllRanges();
+    savedRange = null;
+  });
+
+  // Dismiss UI when clicking elsewhere
+  document.addEventListener('mousedown', function (e) {
+    if (!insideCommentUI(e.target)) {
+      if (pop.style.display === 'block') hidePop();
+      hideBtn();
+    }
+  });
+
+  // Build a comment as a real DOM element so it's part of the saved HTML.
+  // The timestamp is stored as an ISO string in data-time; we render it readable.
+  function addCommentEl(ref, body, iso) {
+    const item = document.createElement('div');
+    item.className = 'comment-item';
+
+    const refEl = document.createElement('div');
+    refEl.className = 'ref';
+    if (ref) {
+      refEl.textContent = '“' + ref + '”';
+    } else {
+      refEl.classList.add('general');
+      refEl.textContent = 'General comment';
+    }
+
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'body';
+    bodyEl.textContent = body;
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const t = document.createElement('span');
+    t.className = 'time';
+    t.setAttribute('data-time', iso);
+    t.textContent = new Date(iso).toLocaleString();
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = 'Delete';
+
+    meta.appendChild(t);
+    meta.appendChild(del);
+    item.appendChild(refEl);
+    item.appendChild(bodyEl);
+    item.appendChild(meta);
+    list.appendChild(item);
+    return item;
+  }
+
+  // Wire a delete button (used for both freshly-added and reloaded comments)
+  list.addEventListener('click', function (e) {
+    if (e.target && e.target.classList.contains('del')) {
+      const item = e.target.closest('.comment-item');
+      if (item) { item.remove(); refreshState(); }
+    }
+  });
+
+  // Update the empty-state message and the count chip from the DOM
+  function refreshState() {
+    const n = list.querySelectorAll('.comment-item').length;
+    countChip.textContent = String(n);
+    empty.style.display = n === 0 ? 'block' : 'none';
+    if (typeof window.__scheduleAutosave === 'function') window.__scheduleAutosave();
+  }
+
+  // On load, comments already baked into the HTML are live; just sync the count
+  // and re-localize any stored timestamps to the reader's locale.
+  list.querySelectorAll('.comment-item .time[data-time]').forEach(function (t) {
+    const iso = t.getAttribute('data-time');
+    if (iso) { const d = new Date(iso); if (!isNaN(d)) t.textContent = d.toLocaleString(); }
+  });
+  refreshState();
+
+  // Ctrl/Cmd+Enter saves
+  input.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') saveBtn.click();
+    if (e.key === 'Escape') hidePop();
+  });
+})();
+</script>
+
+<script>
+(function () {
+  // Elements that should NOT become editable (the tooling itself)
+  const EXCLUDE = ['SCRIPT', 'STYLE', 'BUTTON', 'TEXTAREA', 'INPUT'];
+  function isToolingNode(node) {
+    return node.closest('#edit-toolbar, #comment-pop, #comment-btn, #user-comments');
+  }
+
+  // Double-click any text element to make it editable in place
+  document.addEventListener('dblclick', function (e) {
+    const el = e.target;
+    if (!el || EXCLUDE.includes(el.tagName)) return;
+    if (isToolingNode(el)) return;
+    if (el.isContentEditable) return;
+
+    el.setAttribute('contenteditable', 'true');
+    el.focus();
+
+    function finish() {
+      el.removeAttribute('contenteditable');
+      el.removeEventListener('blur', finish);
+      el.removeEventListener('keydown', onKey);
+    }
+    function onKey(ev) {
+      // Enter (without Shift) commits for inline elements; Esc always commits
+      if (ev.key === 'Escape') { ev.preventDefault(); el.blur(); }
+      if (ev.key === 'Enter' && !ev.shiftKey && !/^(P|LI|TD|TH|PRE|DIV)$/.test(el.tagName)) {
+        ev.preventDefault();
+        el.blur();
+      }
+    }
+    el.addEventListener('blur', finish);
+    el.addEventListener('keydown', onKey);
+  });
+
+  // Build a clean copy of the current document as an HTML string
+  function currentHtml() {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll('[contenteditable]').forEach(function (n) {
+      n.removeAttribute('contenteditable');
+    });
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+  }
+
+  const toolbar = document.getElementById('edit-toolbar');
+  const hint = document.getElementById('edit-hint');
+  const status = document.getElementById('save-status');
+
+  // Autosave needs the http(s) server (serve.py) — it can't reach a server over file://
+  const canAutosave = location.protocol === 'http:' || location.protocol === 'https:';
+  // Filename to write back to (this page's own name)
+  const fileName = decodeURIComponent(location.pathname.split('/').pop()) || 'rainwall-v2-plan.html';
+
+  // Hide the whole toolbar when there's nothing to show.
+  function syncToolbar() {
+    const empty = !hint.textContent.trim() && !status.textContent.trim();
+    toolbar.classList.toggle('empty', empty);
+  }
+  function setStatus(msg, color) {
+    status.textContent = msg;
+    status.style.color = color || 'var(--muted)';
+    syncToolbar();
+  }
+  syncToolbar(); // start hidden when idle
+
+  if (!canAutosave) {
+    hint.textContent = 'Not autosaving — open this page via http://localhost:8000/ (run serve.py).';
+    setStatus('⚠ file:// mode', 'var(--danger)');
+  }
+
+  // ---- autosave via POST to serve.py ----
+  let saveTimer = null;
+  let saving = false;
+  let pending = false;
+
+  async function writeToServer() {
+    const res = await fetch('/save/' + encodeURIComponent(fileName), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/html' },
+      body: currentHtml()
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  }
+
+  async function doSave() {
+    if (!canAutosave) return;
+    if (saving) { pending = true; return; }
+    saving = true;
+    try {
+      await writeToServer();
+      setStatus(''); // success is silent — clear any prior error
+    } catch (err) {
+      // Only surface problems the user needs to act on.
+      setStatus('⚠ save failed — is serve.py running?', 'var(--danger)');
+    } finally {
+      saving = false;
+      if (pending) { pending = false; doSave(); }
+    }
+  }
+
+  // Debounced trigger — call after any change to the document.
+  window.__scheduleAutosave = function () {
+    if (!canAutosave) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(doSave, 800);
+  };
+
+  // Catch all text edits (contenteditable changes fire input events)
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'comment-input') return; // ignore the popup field
+    window.__scheduleAutosave();
+  });
+})();
+</script>
+
+
+<div><div style="display: none; position: fixed; top: 30px; width: auto; max-width: 100%; text-align: center; left: 50%; transform: translateX(-50%); z-index: 99999999;"><div style="display: inline-block; font-size: 14px; font-weight: bold; border: 1px solid rgb(240, 195, 109); background-color: rgb(249, 237, 190); padding: 0px 10px; border-radius: 2px; box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 4px;"></div></div></div></body></html>

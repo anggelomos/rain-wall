@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RainWall v2 - Session Lifecycle Spec</title>
+<style>
+  :root {
+    --bg: #faf3ea;
+    --panel: #fffaf3;
+    --panel-2: #f5ead9;
+    --border: #e7d6c0;
+    --text: #4a3b2e;
+    --muted: #97836d;
+    --accent: #c9783c;
+    --accent-soft: #f6e3d2;
+    --danger: #c75c4e;
+    --warn: #d99a3c;
+    --ok: #5f8f73;
+    --radius: 14px;
+    --maxw: 880px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #fcefdc 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    padding: 48px 20px 110px;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; }
+  header.hero { text-align: center; margin-bottom: 38px; }
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9c7a2e;
+    background: #f3e8cf;
+    border: 1px solid #d9c28a;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 2.35rem;
+    margin: 0 0 10px;
+    letter-spacing: -0.02em;
+    background: linear-gradient(120deg, #c9783c, #b0563e 70%, #9c7a2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header.hero p { color: var(--muted); max-width: 650px; margin: 0 auto; font-size: 1rem; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 30px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    font-size: 0.78rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #dfb991;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    flex: none;
+  }
+  h3 { font-size: 1rem; margin: 20px 0 8px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); margin-top: 0; }
+  ul { margin: 8px 0 12px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  code {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.88em;
+    color: #5f4633;
+  }
+  pre {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.86rem;
+    color: #5f4633;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .note {
+    background: var(--panel-2);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  [contenteditable="true"] {
+    outline: 2px dashed var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+  }
+  #edit-toolbar {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 10001;
+    display: flex;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 0 10px 30px rgba(120,80,40,0.22);
+  }
+  #edit-toolbar.empty { display: none; }
+  #save-status { color: var(--muted); font-size: 0.82rem; align-self: center; }
+  #general-comment-btn, #comment-btn {
+    background: var(--accent);
+    color: #fffaf3;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(120,80,40,0.28);
+  }
+  #general-comment-btn {
+    position: fixed;
+    bottom: 22px;
+    left: 22px;
+    z-index: 10001;
+  }
+  #comment-btn {
+    position: absolute;
+    z-index: 9999;
+    display: none;
+  }
+  #comment-pop {
+    position: absolute;
+    z-index: 10000;
+    display: none;
+    width: 320px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 14px 40px rgba(120,80,40,0.28);
+  }
+  #comment-pop .quoted {
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding: 4px 0 4px 10px;
+    margin-bottom: 10px;
+    max-height: 70px;
+    overflow-y: auto;
+    font-style: italic;
+  }
+  #comment-pop textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+    font: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 70px;
+  }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #fffaf3; border-color: transparent; font-weight: 600; }
+  #user-comments .empty { color: var(--muted); font-style: italic; }
+  .comment-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .comment-item .ref {
+    font-size: 0.82rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+  .comment-item .ref.general {
+    font-style: normal;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.7rem;
+    color: var(--accent);
+  }
+  .comment-item .body { white-space: pre-wrap; }
+  .comment-item .meta { font-size: 0.72rem; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .comment-item .del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">Milestone 0 Spec</span>
+    <h1>Session Lifecycle</h1>
+    <p>Minimal technical contract for RainWall v2 session state: access checks, creation, warning, expiry, extension, restart recovery, and tab cleanup.</p>
+    <p style="font-size:0.85rem; margin-top:14px;">Double-click text to edit. Select text to comment. Serve with <code>python serve.py</code> from this folder for autosave.</p>
+  </header>
+
+  <section>
+    <h2><span class="num">1</span> Scope</h2>
+    <p class="lead">The session lifecycle layer answers whether a blocked page should currently be usable, and what happens when a granted session changes state.</p>
+    <ul>
+      <li>Runs after domain matching has identified a blocked site rule.</li>
+      <li>Owns active session records, expiry enforcement, warning timing, extension, restart recovery, attached-tab navigation cleanup, and tab-close cleanup.</li>
+      <li>Does not define the RAIN form fields, domain matching rules, settings editor UI, webhook retry queue, or visual styling beyond lifecycle states.</li>
+      <li>The background service worker is the source of truth. Content scripts render the current state and request transitions.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> Session Model</h2>
+    <p class="lead">Store active sessions in <code>chrome.storage.local</code> so they survive Manifest V3 service-worker sleep and browser restart.</p>
+<pre>{
+  activeSessions: [
+    {
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      normalizedDomain: "youtube.com",
+      category: "dual-use",
+      mode: "productive",
+      scope: "domain",
+      attachedTabId: null,
+      startedAt: 1790592000000,
+      endsAt: 1790593800000,
+      warningAt: 1790593500000,
+      logNote: "I wanted background noise before starting work",
+      status: "active"
+    }
+  ]
+}</pre>
+    <ul>
+      <li><code>mode</code> is <code>productive</code> for the productive entry path and <code>distraction</code> for the distraction entry path.</li>
+      <li><code>scope</code> is <code>domain</code> for productive sessions and <code>attached-tab</code> for distraction sessions.</li>
+      <li><code>attachedTabId</code> is required for active distraction sessions after the first tab claims access.</li>
+      <li><code>warningAt</code> is always <code>endsAt - 5 minutes</code>. <span class="changed">The 5-minute warning offset is hardcoded for v2.</span> If the whole session is five minutes or shorter, warning state starts immediately.</li>
+      <li><code>status</code> may be <code>active</code>, <code>warning</code>, or <code>expired</code>. Expired records may remain briefly for UI/event handling, but must no longer grant access.</li>
+    </ul>
+    <h3>Field contract</h3>
+    <table>
+      <tbody><tr><th>Field</th><th>Type</th><th>Options / meaning</th></tr>
+      <tr><td><code>id</code></td><td>UUID string</td><td>Generated with <code>crypto.randomUUID()</code>; no semantic data is encoded in the ID.</td></tr>
+      <tr><td><code>normalizedDomain</code></td><td>string</td><td>Normalized blocked-site domain, matching the domain matching spec. This is the stable rule/session key for v2.</td></tr>
+      <tr><td><code>origin</code></td><td>not stored on session</td><td>Origin is useful event context, but lifecycle matching uses <code>normalizedDomain</code>, so store origin on logged events instead of active session records.</td></tr>
+      <tr><td><code>category</code></td><td>string enum</td><td><code>distraction</code> or <code>dual-use</code>, copied from the matched site rule when the session starts.</td></tr>
+      <tr><td><code>mode</code></td><td>string enum</td><td><code>distraction</code> for the RAIN path; <code>productive</code> for the productive path.</td></tr>
+      <tr><td><code>scope</code></td><td>string enum</td><td><code>attached-tab</code> for distraction sessions; <code>domain</code> for productive sessions.</td></tr>
+      <tr><td><code>attachedTabId</code></td><td>number or null</td><td>Chrome tab ID for attached-tab sessions; <code>null</code> for productive sessions and for restored distraction sessions that have not been claimed yet.</td></tr>
+      <tr><td><code>startedAt</code></td><td>number</td><td>Unix epoch milliseconds when the session was created.</td></tr>
+      <tr><td><code>endsAt</code></td><td>number</td><td>Unix epoch milliseconds when the session must expire. This matches the field name in the main plan.</td></tr>
+      <tr><td><code>warningAt</code></td><td>number</td><td>Unix epoch milliseconds for the warning transition, normally five minutes before <code>endsAt</code>.</td></tr>
+      <tr><td><code>logNote</code></td><td>string</td><td>The log note captured before the user chose whether to leave, enter productively, or enter a distraction session. Active productive and distraction sessions keep this so the running panel can remind the user why they entered the site. <span class="added">Store the full value; UI may initially show only the first 200 characters.</span></td></tr>
+      <tr><td><code>status</code></td><td>string enum</td><td><code>active</code>, <code>warning</code>, or <code>expired</code>.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> Access Check</h2>
+    <p class="lead">Content scripts ask the background for access before showing or removing the overlay.</p>
+<pre>checkAccess({ tabId, url, matchedRule }) =&gt;
+  { decision: "allow", session, state: "active" | "warning" }
+  { decision: "block", reason: "no-session" | "expired" | "wrong-tab" }
+  { decision: "softblock", session, reason: "productive-expired" }</pre>
+    <ul>
+      <li>If no unexpired session matches the rule domain, return <code>block</code>.</li>
+      <li>A productive session grants access to every tab whose host matches the session domain.</li>
+      <li>A distraction session grants access only to its <code>attachedTabId</code>.</li>
+      <li>If an unexpired distraction session has no <code>attachedTabId</code>, the first matching tab that calls <code>checkAccess</code> claims it and is allowed. Claiming is atomic: it runs inside the serialized mutation queue (see §8), so if two tabs race to claim the same restored session the first wins and the second receives <code>block</code> with <code>wrong-tab</code>.</li>
+      <li>If a different tab asks for a claimed distraction session, return <code>block</code> with <code>wrong-tab</code>.</li>
+      <li>An attached distraction session remains valid across reloads and navigation only while the tab's current URL matches the session's <code>normalizedDomain</code>.</li>
+      <li>If a productive session is expired but awaiting progress/extension handling, return <code>softblock</code>.</li>
+    </ul>
+    <h3>Request contract</h3>
+    <table>
+      <tbody><tr><th>Field</th><th>Type</th><th>Meaning</th></tr>
+      <tr><td><code>tabId</code></td><td>number</td><td>Chrome tab ID for the tab requesting access.</td></tr>
+      <tr><td><code>url</code></td><td>string</td><td>Full page URL; the background normalizes this before comparing it with session domains.</td></tr>
+      <tr><td><code>matchedRule</code></td><td>object</td><td>The blocked-site rule returned by domain matching. It must include at least <code>domain</code>, <code>category</code>, and <code>enabled</code>.</td></tr>
+    </tbody></table>
+    <h3>Response contract</h3>
+    <table>
+      <tbody><tr><th>Field</th><th>Type</th><th>Options / meaning</th></tr>
+      <tr><td><code>decision</code></td><td>string enum</td><td><code>allow</code>, <code>block</code>, or <code>softblock</code>.</td></tr>
+      <tr><td><code>session</code></td><td>session object or null</td><td>Present for <code>allow</code> and <code>softblock</code>; omitted or <code>null</code> for <code>block</code>.</td></tr>
+      <tr><td><code>state</code></td><td>string enum or null</td><td><code>active</code> or <code>warning</code> for allowed sessions.</td></tr>
+      <tr><td><code>reason</code></td><td>string enum or null</td><td><code>no-session</code>, <code>expired</code>, <code>wrong-tab</code>, or <code>productive-expired</code>.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> Creation</h2>
+    <p class="lead">Only the background creates sessions. Content sends the completed entry payload and desired duration.</p>
+    <table>
+      <tbody><tr><th>Entry path</th><th>Created session</th><th>Immediate access</th></tr>
+      <tr><td>Productive entry, dual-use sites only</td><td><code>mode: "productive"</code>, <code>scope: "domain"</code></td><td>All matching tabs until expiry.</td></tr>
+      <tr><td>Distraction RAIN</td><td><code>mode: "distraction"</code>, <code>scope: "attached-tab"</code></td><td>The submitting tab only.</td></tr>
+    </tbody></table>
+    <ul>
+      <li>Durations are stored as absolute <code>endsAt</code> timestamps, not remaining seconds.</li>
+      <li>Creating a session schedules a Chrome alarm for warning and another alarm for expiry.</li>
+      <li>Creating a session emits a local <code>session_started</code> event for later webhook sync.</li>
+      <li>Starting a new productive session for the same domain replaces the old productive session.</li>
+      <li>A productive session may only be created from a blocked-site rule with <code>category: "dual-use"</code>. Distraction-category sites only expose and accept the distraction path.</li>
+      <li>Only one distraction session may be active per domain. A different tab still sees the normal overlay; if the user completes the distraction flow there, the new distraction session replaces the previous one and the old attached tab is no longer granted access.</li>
+      <li>When a distraction session is replaced, the old attached tab is not closed immediately. It becomes blocked the next time it asks for access, reloads, navigates, or otherwise re-runs the content access check.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> Warning</h2>
+    <p class="lead">Warning is a lifecycle state, not just a countdown color.</p>
+    <ul>
+      <li>At <code>warningAt</code>, the background updates the session status to <code>warning</code> and notifies matching tabs.</li>
+      <li>Content keeps rendering a local countdown, but background alarm state is authoritative.</li>
+      <li>Productive sessions warn that the site will pause soon for progress logging.</li>
+      <li>Distraction sessions warn that the tab will close soon.</li>
+      <li>Warning does not change access permissions.</li>
+      <li>The warning state keeps showing the original <code>logNote</code>; warning copy is added around it rather than replacing it.</li>
+      <li><span class="added">The warning threshold is not user-configurable in v2.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span> Expiry</h2>
+    <p class="lead">Expiry behavior differs by session mode.</p>
+    <table>
+      <tbody><tr><th>Mode</th><th>At expiry</th><th>Access after expiry</th></tr>
+      <tr><td>Distraction</td><td>Background revalidates <code>attachedTabId</code> against <code>normalizedDomain</code>, closes it only if it still matches, removes the session, and emits <code>session_expired</code>.</td><td>No access. Any future visit starts from the overlay.</td></tr>
+      <tr><td>Productive</td><td>Background marks the session <code>expired</code>, emits <code>session_expired</code>, and asks all matching tabs to show the progress softblock.</td><td>Softblocked until the user extends the session or decides to close the affected tab or tabs.</td></tr>
+    </tbody></table>
+    <ul>
+      <li>A distraction tab closes even if the page is active or focused.</li>
+      <li>Before closing a distraction tab, call <code>chrome.tabs.get(attachedTabId)</code> and normalize its current URL. If the tab is unavailable or no longer matches the session domain, remove the session and cancel its alarms without closing the tab or emitting <code>tab_closed</code>. This check is required even when navigation cleanup already ran, because navigation and expiry can race.</li>
+      <li>Productive expiry never auto-closes a tab.</li>
+      <li>The productive softblock must prevent normal page interaction in every matching tab until the user responds in that tab.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span> Extension</h2>
+    <p class="lead">Only productive sessions can be extended in v2.</p>
+    <ul>
+      <li>Extension happens from the productive expiry/progress panel.</li>
+      <li>The user must enter a non-empty progress note and choose a new duration before extending.</li>
+      <li>The background sets a new <code>endsAt</code>, recalculates <code>warningAt</code>, changes status back to <code>active</code>, and reschedules alarms.</li>
+      <li><span class="added">On extension, the submitted progress note replaces the session's <code>logNote</code> and becomes the new running reminder.</span></li>
+      <li>Extension emits <code>session_extended</code> with the progress note. It does not also emit <code>productive_progress_logged</code>.</li>
+      <li>Extensions are unlimited unless a later spec adds a cap.</li>
+      <li>The progress panel's close action is labeled <strong>Close all domain tabs</strong>. It ends the productive domain session and asks the user to confirm before closing every open tab whose host matches the session domain.</li>
+      <li>The confirmation warning must include every matching tab, including pinned tabs, and show a flat list of each tab's current title and URL when available.</li>
+      <li>The confirmation list includes matching tabs from every Chrome window, not just the current window.</li>
+      <li>The confirmation is all-or-cancel: the user either closes every listed tab or cancels. Individual tab deselection is not part of v2.</li>
+      <li>The confirmation action copy should include the tab count, for example <strong>Close all domain tabs (5)</strong>.</li>
+      <li>The running countdown/panel should display the original <code>logNote</code> for both productive and distraction sessions as a reminder of why the user entered the site. <span class="changed">The initial display is truncated to 200 characters.</span></li>
+      <li><span class="added">If one or more tabs fail to close, the productive session still ends. Any tabs left open no longer have session access and must block or softblock on their next access check.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">8</span> Cleanup and Restart</h2>
+    <p class="lead">The background must recover from sleeping, tab closure, and browser restart without accidentally widening access.</p>
+    <div class="note">
+      <p><strong>Serialized mutations.</strong> All reads-and-writes to <code>activeSessions</code> and to local event records run through a single background mutation queue, so concurrent operations cannot clobber each other. Session creation, replacement, claiming, expiry, extension, cleanup, and event writes each run as one queued read-modify-write step. This is what makes restart claiming, productive-session replacement, and simultaneous multi-tab access checks safe without lost updates. <code>chrome.storage</code> reads and writes are async, so without this queue two near-simultaneous handlers could both read the old state and the second write would silently overwrite the first.</p>
+    </div>
+    <ul>
+      <li>On service-worker start, load active sessions from <code>chrome.storage.local</code>, prune expired distraction sessions, keep expired productive sessions until the user closes the relevant softblocked tab or tabs, and recreate missing alarms.</li>
+      <li>On browser restart, an unexpired distraction session with no reliable tab attachment becomes claimable by the first matching tab that calls <code>checkAccess</code>.</li>
+      <li>On browser restart, an unexpired productive session resumes silently and grants access across matching tabs until its original <code>endsAt</code>.</li>
+      <li>Listen to <code>chrome.tabs.onUpdated</code> for URL changes on tabs that own distraction sessions. When the attached tab's new URL no longer matches the session's <code>normalizedDomain</code>, end and remove the session immediately, cancel its warning and expiry alarms, and emit <code>session_ended</code> with <code>endReason: "attached_tab_left_domain"</code>.</li>
+      <li>Leaving the session domain ends the session; do not set <code>attachedTabId</code> to <code>null</code> or allow another tab to claim the remaining time. Navigating back requires a new reflection and session.</li>
+      <li>Same-domain navigation, including matching subdomains under the domain-matching contract, keeps the attachment. Same-document SPA hooks may re-check access within the domain, but cross-domain ownership cleanup is background-owned because SPA history changes cannot cross origins.</li>
+      <li>When a tab closes, remove any distraction session attached to that tab.</li>
+      <li>When a productive tab closes, keep the productive domain session alive for other matching tabs.</li>
+      <li>If no matching tabs remain for an expired productive session, remove it after recording any final local events generated by the close action.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">9</span> Messages</h2>
+    <p class="lead">Use explicit message names so content scripts remain thin.</p>
+<pre>CHECK_ACCESS
+START_SESSION
+EXTEND_SESSION
+LOG_PRODUCTIVE_PROGRESS
+CLOSE_ALL_DOMAIN_TABS
+SESSION_UPDATED
+SESSION_EXPIRED</pre>
+    <ul>
+      <li><code>CHECK_ACCESS</code> returns the current decision for a tab and rule.</li>
+      <li><code>START_SESSION</code> validates category, duration, and tab context before creating a session.</li>
+      <li><code>EXTEND_SESSION</code> only accepts productive sessions in <code>expired</code> or <code>warning</code> state.</li>
+      <li><code>CLOSE_ALL_DOMAIN_TABS</code> ends the productive session after confirmation and closes the listed matching tabs.</li>
+      <li><code>SESSION_UPDATED</code> and <code>SESSION_EXPIRED</code> are background-to-content notifications used to refresh countdowns, warnings, softblocks, and title relabeling.</li>
+    </ul>
+  </section>
+
+  <section class="change-log">
+    <h2><span class="num">10</span> Revision Notes</h2>
+    <p class="lead">Round 0 is the initial draft created from the v2 plan.</p>
+    <ul>
+      <li><strong>Round 0:</strong> Defined background-owned sessions, productive domain scope, distraction attached-tab scope, warning alarms, expiry behavior, extension flow, and restart cleanup.</li>
+      <li><strong>Round 1:</strong> Addressed document comments by switching session IDs to UUIDs, adding typed field contracts for session records and access-check request/response objects, aligning productive entry language with the updated plan, enforcing one active distraction session per domain, resuming productive sessions silently after restart, softblocking all matching productive tabs on expiry, and keeping expired productive sessions until the user closes the relevant tab or tabs.</li>
+      <li><strong>Round 2:</strong> Removed <code>siteRuleId</code>, made productive entry valid only for dual-use sites, changed replacement behavior for active distraction sessions, and renamed the productive close action to <strong>Close all domain tabs</strong> with a confirmation listing every tab that will close.</li>
+      <li><strong>Round 3:</strong> Clarified that replaced distraction sessions do not immediately close old tabs, included pinned tabs in the close-all confirmation, kept the confirmation list flat, and moved <code>origin</code> out of active session records into logged events.</li>
+      <li><strong>Round 4:</strong> Made progress notes required before productive extension, renamed <code>cravingNote</code> to <code>logNote</code>, and aligned extension event emission with the event schema.</li>
+      <li><strong>Round 5:</strong> Confirmed that replaced distraction tabs wait until the next access check to block, and specified that the close-all confirmation includes all Chrome windows with every matching tab selected by default and individually deselectable.</li>
+      <li><strong>Round 6:</strong> Kept <code>logNote</code> in active sessions so the running panel can show it as a reminder, and simplified <strong>Close all domain tabs</strong> to an all-or-cancel confirmation with no individual tab deselection.</li>
+      <li><strong>Round 7:</strong> Specified that <code>logNote</code> appears for both productive and distraction sessions, remains visible during warning state, and that the close-all confirmation button includes the tab count.</li>
+      <li><strong>Round 8:</strong> <span class="added">Set running-panel <code>logNote</code> display to an initial 200-character truncation, made productive extensions replace the reminder with the new progress note, confirmed close failures do not keep the session alive, and hardcoded the 5-minute warning for v2.</span></li>
+      <li><strong>Round 9:</strong> End attached-tab distraction sessions when their tab navigates outside the session domain, cancel their alarms, record <code>attached_tab_left_domain</code>, and require expiry-time URL revalidation before any automatic tab close.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">11</span> Resolved Decisions</h2>
+    <ol>
+      <li>Resolved: When a productive session expires and multiple matching tabs are open, every matching tab should softblock at once unless implementation complexity proves too high.</li>
+      <li>Resolved: Distraction sites only allow the distraction path.</li>
+      <li>Resolved: Starting a new distraction session for a domain replaces the previous active distraction session for that domain.</li>
+      <li>Resolved: The productive close action is <strong>Close all domain tabs</strong>, ends the domain session, and shows a confirmation list before closing tabs.</li>
+      <li>Resolved: The session record uses <code>normalizedDomain</code> as the stable domain key and does not store <code>siteRuleId</code>.</li>
+      <li>Resolved: Replaced distraction sessions leave the old attached tab open; it becomes blocked on its next access check.</li>
+      <li>Resolved: <strong>Close all domain tabs</strong> includes pinned tabs too.</li>
+      <li>Resolved: The confirmation tab list is flat and shows title plus URL.</li>
+      <li>Resolved: <code>origin</code> is stored on logged events, not active session records.</li>
+      <li>Resolved: <strong>Close all domain tabs</strong> includes matching tabs from every Chrome window.</li>
+      <li>Resolved: <code>logNote</code> stays in active sessions and is shown in the running countdown/panel.</li>
+      <li>Resolved: <strong>Close all domain tabs</strong> is all-or-cancel; individual tab deselection is out of scope for v2.</li>
+      <li>Resolved: <code>logNote</code> appears in both productive and distraction running panels.</li>
+      <li>Resolved: <code>logNote</code> remains visible during warning state.</li>
+      <li>Resolved: Close-all confirmation copy includes the tab count, for example <strong>Close all domain tabs (5)</strong>.</li>
+      <li><span class="changed">Resolved:</span> Running panels initially truncate <code>logNote</code> display to 200 characters.</li>
+      <li><span class="changed">Resolved:</span> Extending a productive session replaces the running reminder with the new progress note.</li>
+      <li><span class="changed">Resolved:</span> A close-all partial failure still ends the productive session.</li>
+      <li><span class="changed">Resolved:</span> The 5-minute warning offset is hardcoded for v2.</li>
+      <li>Resolved: A distraction session stops owning its attached tab as soon as that tab leaves the session domain. The session ends rather than becoming claimable, and expiry must revalidate the current tab URL before closing it.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><span class="num">12</span> Status</h2>
+    <p class="lead"><span class="changed">Consolidated for Milestone 0. Ready to use as the implementation contract unless a later implementation detail forces a change.</span></p>
+  </section>
+
+  <section id="user-comments">
+    <h2><span class="num">*</span> User Comments <span id="comment-count">0</span></h2>
+    <div class="empty" id="comments-empty" style="display: block;">No comments yet.</div>
+    <div id="comments-list"></div>
+  </section>
+</div>
+
+<div id="edit-toolbar" class="empty"><span id="save-status" style="color: var(--muted);"></span></div>
+<button id="general-comment-btn" title="Add a general comment">Add comment</button>
+<button id="comment-btn" style="top: 1626.97px; left: 1384.66px; display: none;">Comment</button>
+<div id="comment-pop" style="top: 1685.61px; left: 910.75px; display: none;">
+  <div class="quoted" id="comment-quoted">"decision: "allow", session, state: "active" | "warning""</div>
+  <textarea id="comment-input" placeholder="Write your comment..."></textarea>
+  <div class="row">
+    <button class="btn" id="comment-cancel">Cancel</button>
+    <button class="btn primary" id="comment-save">Add comment</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const btn = document.getElementById('comment-btn');
+  const pop = document.getElementById('comment-pop');
+  const quoted = document.getElementById('comment-quoted');
+  const input = document.getElementById('comment-input');
+  const list = document.getElementById('comments-list');
+  const empty = document.getElementById('comments-empty');
+  const count = document.getElementById('comment-count');
+  let savedRange = null;
+  let savedText = '';
+
+  function insideCommentUI(node) {
+    return pop.contains(node) || btn.contains(node) ||
+      document.getElementById('general-comment-btn').contains(node) ||
+      document.getElementById('user-comments').contains(node);
+  }
+
+  document.addEventListener('mouseup', function (e) {
+    if (insideCommentUI(e.target)) return;
+    setTimeout(function () {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) { btn.style.display = 'none'; return; }
+      const text = sel.toString().trim();
+      if (!text) { btn.style.display = 'none'; return; }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      savedRange = range.cloneRange();
+      savedText = text;
+      btn.style.top = (window.scrollY + rect.top - 42) + 'px';
+      btn.style.left = (window.scrollX + rect.left + rect.width / 2 - 45) + 'px';
+      btn.style.display = 'block';
+    }, 0);
+  });
+
+  btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  btn.addEventListener('click', function () {
+    const rect = savedRange.getBoundingClientRect();
+    pop.style.top = (window.scrollY + rect.bottom + 8) + 'px';
+    pop.style.left = Math.max(10, Math.min(window.scrollX + rect.left, window.scrollX + document.documentElement.clientWidth - 340)) + 'px';
+    quoted.textContent = '"' + savedText + '"';
+    pop.style.display = 'block';
+    btn.style.display = 'none';
+    input.focus();
+  });
+
+  document.getElementById('general-comment-btn').addEventListener('click', function () {
+    savedRange = null;
+    savedText = '';
+    quoted.textContent = 'General comment';
+    pop.style.left = (window.scrollX + 22) + 'px';
+    pop.style.top = (window.scrollY + Math.max(60, document.documentElement.clientHeight - 280)) + 'px';
+    pop.style.display = 'block';
+    btn.style.display = 'none';
+    input.focus();
+  });
+
+  document.getElementById('comment-cancel').addEventListener('click', function () {
+    pop.style.display = 'none';
+    input.value = '';
+  });
+
+  document.getElementById('comment-save').addEventListener('click', function () {
+    const body = input.value.trim();
+    if (!body) { input.focus(); return; }
+    try {
+      if (savedRange) {
+        const mark = document.createElement('mark');
+        mark.className = 'user-hl';
+        savedRange.surroundContents(mark);
+      }
+    } catch (err) {}
+    addComment(savedText, body, new Date().toISOString());
+    refreshComments();
+    pop.style.display = 'none';
+    input.value = '';
+    window.getSelection().removeAllRanges();
+    savedRange = null;
+  });
+
+  function addComment(ref, body, iso) {
+    const item = document.createElement('div');
+    item.className = 'comment-item';
+    const refEl = document.createElement('div');
+    refEl.className = ref ? 'ref' : 'ref general';
+    refEl.textContent = ref ? '"' + ref + '"' : 'General comment';
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'body';
+    bodyEl.textContent = body;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const time = document.createElement('span');
+    time.className = 'time';
+    time.setAttribute('data-time', iso);
+    time.textContent = new Date(iso).toLocaleString();
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = 'Delete';
+    meta.appendChild(time);
+    meta.appendChild(del);
+    item.appendChild(refEl);
+    item.appendChild(bodyEl);
+    item.appendChild(meta);
+    list.appendChild(item);
+  }
+
+  list.addEventListener('click', function (e) {
+    if (e.target && e.target.classList.contains('del')) {
+      e.target.closest('.comment-item').remove();
+      refreshComments();
+    }
+  });
+
+  function refreshComments() {
+    const n = list.querySelectorAll('.comment-item').length;
+    count.textContent = String(n);
+    empty.style.display = n === 0 ? 'block' : 'none';
+    if (typeof window.__scheduleAutosave === 'function') window.__scheduleAutosave();
+  }
+  refreshComments();
+})();
+</script>
+
+<script>
+(function () {
+  const EXCLUDE = ['SCRIPT', 'STYLE', 'BUTTON', 'TEXTAREA', 'INPUT'];
+  document.addEventListener('dblclick', function (e) {
+    const el = e.target;
+    if (!el || EXCLUDE.includes(el.tagName)) return;
+    if (el.closest('#edit-toolbar, #comment-pop, #comment-btn, #general-comment-btn, #user-comments')) return;
+    if (el.isContentEditable) return;
+    el.setAttribute('contenteditable', 'true');
+    el.focus();
+    function finish() {
+      el.removeAttribute('contenteditable');
+      el.removeEventListener('blur', finish);
+      el.removeEventListener('keydown', onKey);
+      if (typeof window.__scheduleAutosave === 'function') window.__scheduleAutosave();
+    }
+    function onKey(ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); el.blur(); }
+      if (ev.key === 'Enter' && !ev.shiftKey && !/^(P|LI|TD|TH|PRE|DIV)$/.test(el.tagName)) {
+        ev.preventDefault();
+        el.blur();
+      }
+    }
+    el.addEventListener('blur', finish);
+    el.addEventListener('keydown', onKey);
+  });
+
+  function currentHtml() {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll('[contenteditable]').forEach(function (n) {
+      n.removeAttribute('contenteditable');
+    });
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+  }
+
+  const toolbar = document.getElementById('edit-toolbar');
+  const status = document.getElementById('save-status');
+  const canAutosave = location.protocol === 'http:' || location.protocol === 'https:';
+  const fileName = decodeURIComponent(location.pathname.split('/').pop()) || 'rainwall-v2-session-lifecycle-spec.html';
+  let saveTimer = null;
+  let saving = false;
+  let pending = false;
+
+  function setStatus(msg, color) {
+    status.textContent = msg;
+    status.style.color = color || 'var(--muted)';
+    toolbar.classList.toggle('empty', !msg);
+  }
+  if (!canAutosave) setStatus('Not autosaving: open this page through serve.py.', 'var(--danger)');
+
+  async function writeToServer() {
+    const res = await fetch('/save/' + encodeURIComponent(fileName), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/html' },
+      body: currentHtml()
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  }
+
+  async function doSave() {
+    if (!canAutosave) return;
+    if (saving) { pending = true; return; }
+    saving = true;
+    try {
+      await writeToServer();
+      setStatus('');
+    } catch (err) {
+      setStatus('Save failed. Is serve.py running?', 'var(--danger)');
+    } finally {
+      saving = false;
+      if (pending) { pending = false; doSave(); }
+    }
+  }
+
+  window.__scheduleAutosave = function () {
+    if (!canAutosave) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(doSave, 800);
+  };
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'comment-input') return;
+    window.__scheduleAutosave();
+  });
+})();
+</script>
+</body>
+</html>

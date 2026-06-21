@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RainWall v2 - Domain Matching Spec</title>
+<style>
+  :root {
+    --bg: #faf3ea;
+    --panel: #fffaf3;
+    --panel-2: #f5ead9;
+    --border: #e7d6c0;
+    --text: #4a3b2e;
+    --muted: #97836d;
+    --accent: #c9783c;
+    --accent-soft: #f6e3d2;
+    --danger: #c75c4e;
+    --radius: 14px;
+    --maxw: 880px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #fcefdc 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    padding: 48px 20px 110px;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; }
+  header.hero { text-align: center; margin-bottom: 38px; }
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9c7a2e;
+    background: #f3e8cf;
+    border: 1px solid #d9c28a;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 2.35rem;
+    margin: 0 0 10px;
+    letter-spacing: -0.02em;
+    background: linear-gradient(120deg, #c9783c, #b0563e 70%, #9c7a2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header.hero p { color: var(--muted); max-width: 650px; margin: 0 auto; font-size: 1rem; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 30px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    font-size: 0.78rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #dfb991;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    flex: none;
+  }
+  h3 { font-size: 1rem; margin: 20px 0 8px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); margin-top: 0; }
+  ul { margin: 8px 0 12px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  code {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.88em;
+    color: #5f4633;
+  }
+  pre {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.86rem;
+    color: #5f4633;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .note {
+    background: var(--panel-2);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .open-q { border-left: 3px solid #d99a3c; padding-left: 14px; }
+  [contenteditable="true"] {
+    outline: 2px dashed var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+  }
+  mark.user-hl { background: rgba(201,120,60,0.22); border-radius: 3px; padding: 0 1px; }
+  #edit-toolbar {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 10001;
+    display: flex;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 0 10px 30px rgba(120,80,40,0.22);
+  }
+  #edit-toolbar.empty { display: none; }
+  #save-status { color: var(--muted); font-size: 0.82rem; align-self: center; }
+  #general-comment-btn, #comment-btn {
+    background: var(--accent);
+    color: #fffaf3;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(120,80,40,0.28);
+  }
+  #general-comment-btn {
+    position: fixed;
+    bottom: 22px;
+    left: 22px;
+    z-index: 10001;
+  }
+  #comment-btn {
+    position: absolute;
+    z-index: 9999;
+    display: none;
+  }
+  #comment-pop {
+    position: absolute;
+    z-index: 10000;
+    display: none;
+    width: 320px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 14px 40px rgba(120,80,40,0.28);
+  }
+  #comment-pop .quoted {
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding: 4px 0 4px 10px;
+    margin-bottom: 10px;
+    max-height: 70px;
+    overflow-y: auto;
+    font-style: italic;
+  }
+  #comment-pop textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+    font: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 70px;
+  }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #fffaf3; border-color: transparent; font-weight: 600; }
+  #user-comments .empty { color: var(--muted); font-style: italic; }
+  .comment-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .comment-item .ref {
+    font-size: 0.82rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+  .comment-item .ref.general {
+    font-style: normal;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.7rem;
+    color: var(--accent);
+  }
+  .comment-item .body { white-space: pre-wrap; }
+  .comment-item .meta { font-size: 0.72rem; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .comment-item .del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">Milestone 0 Spec</span>
+    <h1>Domain Matching</h1>
+    <p>Minimal technical contract for deciding whether a tab's current host should be blocked by RainWall v2. This spec supports flexible user input, exact allowed-host exceptions, simple subdomain blocking, and no public-suffix parsing in v2.</p>
+    <p style="font-size:0.85rem; margin-top:14px;">Double-click text to edit. Select text to comment. Serve with <code>python serve.py</code> from this folder for autosave.</p>
+    <p style="font-size:0.85rem; margin-top:8px;">Highlighted text marks decisions added or changed during the question rounds.</p>
+  </header>
+
+  <section>
+    <h2><span class="num">1</span> Scope</h2>
+    <p class="lead">Domain matching answers one question: given a page URL and the user's stored settings, should RainWall block the page?</p>
+    <ul>
+      <li>It runs before overlay/session logic.</li>
+      <li>It works from hostnames, not paths, query params, fragments, page titles, or page contents.</li>
+      <li>It returns the matching site rule when blocked, or no match when allowed/unmanaged.</li>
+      <li>It must be deterministic and small enough to share between popup validation, background checks, and content-script checks.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> Stored Data</h2>
+    <p class="lead">The matching layer reads normalized settings from <code>chrome.storage.sync</code>.</p>
+<pre>{
+  blockedSites: [
+    {
+      domain: "youtube.com",
+      category: "dual-use",
+      enabled: true,
+      trackerLabel: "productive-youtube"
+    }
+  ],
+  allowedHosts: ["music.youtube.com"]
+}</pre>
+    <ul>
+      <li><code>blockedSites[].domain</code> stores a normalized host without protocol, path, port, fragment, or leading <code>www.</code>.</li>
+      <li><code>allowedHosts[]</code> stores normalized exact host exceptions. These are global.</li>
+      <li>Disabled blocked-site rules are ignored by matching.</li>
+      <li>The popup must reject duplicate blocked-site rules after normalization. If <code>youtube.com</code> already exists, adding <code>https://www.youtube.com/watch?v=abc</code> shows an already-added information message instead of creating or updating a rule.</li>
+      <li>The popup must reject overlapping blocked-site rules. If <code>youtube.com</code> already exists, adding <code>music.youtube.com</code> shows that the domain is already blocked and does not need to be added again.</li>
+      <li>If the user adds a wider blocked domain that covers an existing narrower blocked rule, replace the narrower rule with the wider one and show a message explaining the replacement. For example, if <code>music.youtube.com</code> exists and the user adds <code>youtube.com</code>, remove <code>music.youtube.com</code>, add <code>youtube.com</code>, and show and information message telling the user it was replaced because <code>youtube.com</code>&nbsp;already covers it.</li>
+      <li>The popup may accept allowed hosts even when no current blocked-site rule covers them. This lets the user prepare exceptions before adding or re-adding blocked rules.</li>
+      <li>The popup must reject duplicate allowed hosts after normalization. If <code>music.youtube.com</code> already exists, adding <code>https://music.youtube.com/path</code> shows an already-added validation message.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> Normalization</h2>
+    <p class="lead">User input can be a full URL or a plain host. The extension stores only the normalized host.</p>
+    <ol>
+      <li>Trim whitespace.</li>
+      <li>Lowercase the input.</li>
+      <li>If the input has no scheme, parse it as if prefixed with <code>https://</code>.</li>
+      <li>Read the parsed URL's <code>hostname</code>.</li>
+      <li>Remove one leading <code>www.</code> prefix.</li>
+      <li>Reject empty hostnames, hostnames containing spaces, inputs that do not parse to a normal web hostname, and hostnames without at least one dot.</li>
+      <li>Store the hostname only.</li>
+    </ol>
+    <table>
+      <tbody><tr><th>Input</th><th>Normalized host</th></tr>
+      <tr><td><code>https://www.youtube.com/watch?v=abc</code></td><td><code>youtube.com</code></td></tr>
+      <tr><td><code>WWW.Reddit.com/r/test</code></td><td><code>reddit.com</code></td></tr>
+      <tr><td><code>music.youtube.com</code></td><td><code>music.youtube.com</code></td></tr>
+      <tr><td><code>https://foo.music.youtube.com/path</code></td><td><code>foo.music.youtube.com</code></td></tr>
+    </tbody></table>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> Match Contract</h2>
+    <p class="lead">Allowed hosts are checked before blocked-site rules.</p>
+    <pre>function matchRainWallHost(pageUrl, settings) {
+  const host = normalizeUrlToHost(pageUrl);
+  if (!host) return null;
+
+  if (settings.allowedHosts.includes(host)) return null;
+
+  return settings.blockedSites.find((rule) =&gt;
+    rule.enabled &amp;&amp;
+    (host === rule.domain || host.endsWith("." + rule.domain))
+  ) || null;
+}</pre>
+    <ul>
+      <li>A blocked rule matches the registered domain exactly.</li>
+      <li>A blocked rule also matches descendants of that domain.</li>
+      <li>A blocked rule does not match ancestor domains. Blocking <code>music.youtube.com</code> does not block <code>youtube.com</code>.</li>
+      <li>If a host is both blocked by a site rule and present in <code>allowedHosts</code>, the allowed-host exception wins.</li>
+      <li>An allowed host is exact only. <code>music.youtube.com</code> allows <code>music.youtube.com</code>, not <code>foo.music.youtube.com</code>.</li>
+      <li>If the user wants to allow a deeper host, they add that exact host as another allowed host.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> No Public-Suffix Logic</h2>
+    <p class="lead">RainWall v2 does not calculate registrable domains with public-suffix/eTLD+1 rules.</p>
+    <div class="note">
+      <p>If the user wants to block <code>youtube.co.uk</code>, they add <code>youtube.co.uk</code> as its own blocked-site rule. RainWall does not infer that from <code>youtube.com</code>, <code>co.uk</code>, or any public suffix list.</p>
+    </div>
+    <ul>
+      <li>This keeps M1 implementation simple and browser-ready with no bundled suffix data.</li>
+      <li>The stored rule is the source of truth. Matching is exact-or-descendant against that rule.</li>
+      <li>The popup should make the stored normalized host visible so the user understands what will match.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span> Examples</h2>
+    <table>
+      <tbody><tr><th>Blocked rules</th><th>Allowed hosts</th><th>Page host</th><th>Result</th></tr>
+      <tr><td><code>youtube.com</code></td><td>none</td><td><code>youtube.com</code></td><td>blocked</td></tr>
+      <tr><td><code>youtube.com</code></td><td>none</td><td><code>www.youtube.com</code></td><td>blocked after normalizing to <code>youtube.com</code></td></tr>
+      <tr><td><code>youtube.com</code></td><td>none</td><td><code>m.youtube.com</code></td><td>blocked</td></tr>
+      <tr><td><code>youtube.com</code></td><td><code>music.youtube.com</code></td><td><code>music.youtube.com</code></td><td>allowed</td></tr>
+      <tr><td><code>youtube.com</code></td><td><code>music.youtube.com</code></td><td><code>foo.music.youtube.com</code></td><td>blocked</td></tr>
+      <tr><td><code>youtube.com</code></td><td>none</td><td><code>notyoutube.com</code></td><td>allowed</td></tr>
+      <tr><td><code>youtube.com</code></td><td>none</td><td><code>youtube.co.uk</code></td><td>allowed unless separately registered</td></tr>
+    </tbody></table>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span> Implementation Notes</h2>
+    <ul>
+      <li>Put normalization and matching in one shared browser-ready module if the final file structure supports it; otherwise duplicate only this small pure logic with identical tests/examples.</li>
+      <li>Use the same normalization path when adding blocked sites, adding allowed hosts, checking the current tab, and checking active sessions.</li>
+      <li>Normalize <code>window.location.href</code> at runtime, not just <code>window.location.hostname</code>, so the same helper can be used everywhere.</li>
+      <li>Do not match by substring. Always use <code>host === rule.domain</code> or <code>host.endsWith("." + rule.domain)</code>.</li>
+      <li>Validation errors should be plain and concrete. For invalid host input, use copy like: <code>Enter a website domain, for example example.com.</code></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">8</span> Status</h2>
+    <p class="lead">This spec is consolidated for Milestone 0 and ready to serve as the implementation contract for Milestone 1 domain matching.</p>
+  </section>
+
+  <section id="user-comments">
+    <h2><span class="num">*</span> User Comments <span id="comment-count">0</span></h2>
+    <div class="empty" id="comments-empty" style="display: block;">No comments yet.</div>
+    <div id="comments-list"></div>
+  </section>
+</div>
+
+<div id="edit-toolbar" class="empty"><span id="save-status" style="color: var(--muted);"></span></div>
+<button id="general-comment-btn" title="Add a general comment">Add comment</button>
+<button id="comment-btn" style="top: 1363.94px; left: 1233.87px; display: none;">Comment</button>
+<div id="comment-pop" style="top: 3749.36px; left: 880.5px; display: none;">
+  <div class="quoted" id="comment-quoted">"Allowed-host ownership. Should allowed hosts remain one global list, or should each blocked site own its own allowed-host exceptions?"</div>
+  <textarea id="comment-input" placeholder="Write your comment..."></textarea>
+  <div class="row">
+    <button class="btn" id="comment-cancel">Cancel</button>
+    <button class="btn primary" id="comment-save">Add comment</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const btn = document.getElementById('comment-btn');
+  const pop = document.getElementById('comment-pop');
+  const quoted = document.getElementById('comment-quoted');
+  const input = document.getElementById('comment-input');
+  const list = document.getElementById('comments-list');
+  const empty = document.getElementById('comments-empty');
+  const count = document.getElementById('comment-count');
+  let savedRange = null;
+  let savedText = '';
+
+  function insideCommentUI(node) {
+    return pop.contains(node) || btn.contains(node) ||
+      document.getElementById('general-comment-btn').contains(node) ||
+      document.getElementById('user-comments').contains(node);
+  }
+
+  document.addEventListener('mouseup', function (e) {
+    if (insideCommentUI(e.target)) return;
+    setTimeout(function () {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) { btn.style.display = 'none'; return; }
+      const text = sel.toString().trim();
+      if (!text) { btn.style.display = 'none'; return; }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      savedRange = range.cloneRange();
+      savedText = text;
+      btn.style.top = (window.scrollY + rect.top - 42) + 'px';
+      btn.style.left = (window.scrollX + rect.left + rect.width / 2 - 45) + 'px';
+      btn.style.display = 'block';
+    }, 0);
+  });
+
+  btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  btn.addEventListener('click', function () {
+    const rect = savedRange.getBoundingClientRect();
+    pop.style.top = (window.scrollY + rect.bottom + 8) + 'px';
+    pop.style.left = Math.max(10, Math.min(window.scrollX + rect.left, window.scrollX + document.documentElement.clientWidth - 340)) + 'px';
+    quoted.textContent = '"' + savedText + '"';
+    pop.style.display = 'block';
+    btn.style.display = 'none';
+    input.focus();
+  });
+
+  document.getElementById('general-comment-btn').addEventListener('click', function () {
+    savedRange = null;
+    savedText = '';
+    quoted.textContent = 'General comment';
+    pop.style.left = (window.scrollX + 22) + 'px';
+    pop.style.top = (window.scrollY + Math.max(60, document.documentElement.clientHeight - 280)) + 'px';
+    pop.style.display = 'block';
+    btn.style.display = 'none';
+    input.focus();
+  });
+
+  document.getElementById('comment-cancel').addEventListener('click', function () {
+    pop.style.display = 'none';
+    input.value = '';
+  });
+
+  document.getElementById('comment-save').addEventListener('click', function () {
+    const body = input.value.trim();
+    if (!body) { input.focus(); return; }
+    try {
+      if (savedRange) {
+        const mark = document.createElement('mark');
+        mark.className = 'user-hl';
+        savedRange.surroundContents(mark);
+      }
+    } catch (err) {}
+    addComment(savedText, body, new Date().toISOString());
+    refreshComments();
+    pop.style.display = 'none';
+    input.value = '';
+    window.getSelection().removeAllRanges();
+    savedRange = null;
+  });
+
+  function addComment(ref, body, iso) {
+    const item = document.createElement('div');
+    item.className = 'comment-item';
+    const refEl = document.createElement('div');
+    refEl.className = ref ? 'ref' : 'ref general';
+    refEl.textContent = ref ? '"' + ref + '"' : 'General comment';
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'body';
+    bodyEl.textContent = body;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const time = document.createElement('span');
+    time.className = 'time';
+    time.setAttribute('data-time', iso);
+    time.textContent = new Date(iso).toLocaleString();
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = 'Delete';
+    meta.appendChild(time);
+    meta.appendChild(del);
+    item.appendChild(refEl);
+    item.appendChild(bodyEl);
+    item.appendChild(meta);
+    list.appendChild(item);
+  }
+
+  list.addEventListener('click', function (e) {
+    if (e.target && e.target.classList.contains('del')) {
+      e.target.closest('.comment-item').remove();
+      refreshComments();
+    }
+  });
+
+  function refreshComments() {
+    const n = list.querySelectorAll('.comment-item').length;
+    count.textContent = String(n);
+    empty.style.display = n === 0 ? 'block' : 'none';
+    if (typeof window.__scheduleAutosave === 'function') window.__scheduleAutosave();
+  }
+  refreshComments();
+})();
+</script>
+
+<script>
+(function () {
+  const EXCLUDE = ['SCRIPT', 'STYLE', 'BUTTON', 'TEXTAREA', 'INPUT'];
+  document.addEventListener('dblclick', function (e) {
+    const el = e.target;
+    if (!el || EXCLUDE.includes(el.tagName)) return;
+    if (el.closest('#edit-toolbar, #comment-pop, #comment-btn, #general-comment-btn, #user-comments')) return;
+    if (el.isContentEditable) return;
+    el.setAttribute('contenteditable', 'true');
+    el.focus();
+    function finish() {
+      el.removeAttribute('contenteditable');
+      el.removeEventListener('blur', finish);
+      el.removeEventListener('keydown', onKey);
+      if (typeof window.__scheduleAutosave === 'function') window.__scheduleAutosave();
+    }
+    function onKey(ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); el.blur(); }
+      if (ev.key === 'Enter' && !ev.shiftKey && !/^(P|LI|TD|TH|PRE|DIV)$/.test(el.tagName)) {
+        ev.preventDefault();
+        el.blur();
+      }
+    }
+    el.addEventListener('blur', finish);
+    el.addEventListener('keydown', onKey);
+  });
+
+  function currentHtml() {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll('[contenteditable]').forEach(function (n) {
+      n.removeAttribute('contenteditable');
+    });
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+  }
+
+  const toolbar = document.getElementById('edit-toolbar');
+  const status = document.getElementById('save-status');
+  const canAutosave = location.protocol === 'http:' || location.protocol === 'https:';
+  const fileName = decodeURIComponent(location.pathname.split('/').pop()) || 'rainwall-v2-domain-matching-spec.html';
+  let saveTimer = null;
+  let saving = false;
+  let pending = false;
+
+  function setStatus(msg, color) {
+    status.textContent = msg;
+    status.style.color = color || 'var(--muted)';
+    toolbar.classList.toggle('empty', !msg);
+  }
+  if (!canAutosave) setStatus('Not autosaving: open this page through serve.py.', 'var(--danger)');
+
+  async function writeToServer() {
+    const res = await fetch('/save/' + encodeURIComponent(fileName), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/html' },
+      body: currentHtml()
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  }
+
+  async function doSave() {
+    if (!canAutosave) return;
+    if (saving) { pending = true; return; }
+    saving = true;
+    try {
+      await writeToServer();
+      setStatus('');
+    } catch (err) {
+      setStatus('Save failed. Is serve.py running?', 'var(--danger)');
+    } finally {
+      saving = false;
+      if (pending) { pending = false; doSave(); }
+    }
+  }
+
+  window.__scheduleAutosave = function () {
+    if (!canAutosave) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(doSave, 800);
+  };
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'comment-input') return;
+    window.__scheduleAutosave();
+  });
+})();
+</script>
+
+
+<div><div style="display: none; position: fixed; top: 30px; width: auto; max-width: 100%; text-align: center; left: 50%; transform: translateX(-50%); z-index: 99999999;"><div style="display: inline-block; font-size: 14px; font-weight: bold; border: 1px solid rgb(240, 195, 109); background-color: rgb(249, 237, 190); padding: 0px 10px; border-radius: 2px; box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 4px;"></div></div></div><div id="1p-menu-live-region" role="status" aria-live="polite" aria-atomic="true" aria-relevant="all" style="clip: rect(0px, 0px, 0px, 0px); clip-path: inset(50%); height: 1px; overflow: hidden; position: fixed; top: 0px; left: 0px; white-space: nowrap; width: 1px; overflow-wrap: normal;">1Password menu is available. Press down arrow to select.</div>
+<div><div style="display: none; position: fixed; top: 30px; width: auto; max-width: 100%; text-align: center; left: 50%; transform: translateX(-50%); z-index: 99999999;"><div style="display: inline-block; font-size: 14px; font-weight: bold; border: 1px solid rgb(240, 195, 109); background-color: rgb(249, 237, 190); padding: 0px 10px; border-radius: 2px; box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 4px;"></div></div></div></body></html>

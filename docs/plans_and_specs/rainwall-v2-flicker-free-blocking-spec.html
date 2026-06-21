@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RainWall v2 - Flicker-Free Blocking Spec</title>
+<style>
+  :root {
+    --bg: #faf3ea;
+    --panel: #fffaf3;
+    --panel-2: #f5ead9;
+    --border: #e7d6c0;
+    --text: #4a3b2e;
+    --muted: #97836d;
+    --accent: #c9783c;
+    --accent-soft: #f6e3d2;
+    --danger: #c75c4e;
+    --warn: #d99a3c;
+    --ok: #5f8f73;
+    --radius: 14px;
+    --maxw: 880px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #fcefdc 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    padding: 48px 20px 110px;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; }
+  header.hero { text-align: center; margin-bottom: 38px; }
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9c7a2e;
+    background: #f3e8cf;
+    border: 1px solid #d9c28a;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 2.35rem;
+    margin: 0 0 10px;
+    letter-spacing: -0.02em;
+    background: linear-gradient(120deg, #c9783c, #b0563e 70%, #9c7a2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header.hero p { color: var(--muted); max-width: 650px; margin: 0 auto; font-size: 1rem; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 30px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    font-size: 0.78rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #dfb991;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    flex: none;
+  }
+  h3 { font-size: 1rem; margin: 20px 0 8px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); margin-top: 0; }
+  ul, ol { margin: 8px 0 12px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  code {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.88em;
+    color: #5f4633;
+  }
+  pre {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.86rem;
+    color: #5f4633;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .note {
+    background: var(--panel-2);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .open-q { border-left: 3px solid var(--warn); padding-left: 14px; }
+  [contenteditable="true"] {
+    outline: 2px dashed var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+  }
+  mark.user-hl { background: rgba(201,120,60,0.22); border-radius: 3px; padding: 0 1px; }
+  #edit-toolbar {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 10001;
+    display: flex;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 0 10px 30px rgba(120,80,40,0.22);
+  }
+  #edit-toolbar.empty { display: none; }
+  #save-status { color: var(--muted); font-size: 0.82rem; align-self: center; }
+  #general-comment-btn, #comment-btn {
+    background: var(--accent);
+    color: #fffaf3;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(120,80,40,0.28);
+  }
+  #general-comment-btn {
+    position: fixed;
+    bottom: 22px;
+    left: 22px;
+    z-index: 10001;
+  }
+  #comment-btn {
+    position: absolute;
+    z-index: 9999;
+    display: none;
+  }
+  #comment-pop {
+    position: absolute;
+    z-index: 10000;
+    display: none;
+    width: 320px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 14px 40px rgba(120,80,40,0.28);
+  }
+  #comment-pop .quoted {
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding: 4px 0 4px 10px;
+    margin-bottom: 10px;
+    max-height: 70px;
+    overflow-y: auto;
+    font-style: italic;
+  }
+  #comment-pop textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+    font: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 70px;
+  }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #fffaf3; border-color: transparent; font-weight: 600; }
+  #user-comments .empty { color: var(--muted); font-style: italic; }
+  .comment-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .comment-item .ref {
+    font-size: 0.82rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+  .comment-item .ref.general {
+    font-style: normal;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.7rem;
+    color: var(--accent);
+  }
+  .comment-item .body { white-space: pre-wrap; }
+  .comment-item .meta { font-size: 0.72rem; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .comment-item .del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">Milestone 0 Spec</span>
+    <h1>Flicker-Free Blocking</h1>
+    <p>Minimal technical contract for preventing distracting content from flashing before RainWall decides whether a page should be blocked.</p>
+    <p style="font-size:0.85rem; margin-top:14px;">Double-click text to edit. Select text to comment. Serve with <code>python serve.py</code> from this folder for autosave.</p>
+  </header>
+
+  <section>
+    <h2><span class="num">1</span> Scope</h2>
+    <p class="lead">Flicker-free blocking answers one question: how does RainWall prevent visible access to blocked pages without running on every site in the browser?</p>
+    <ul>
+      <li>It applies only to normal web pages covered by an enabled blocked-site rule.</li>
+      <li>It depends on domain matching, allowed-host exceptions, and active-session access checks owned by the background service worker.</li>
+      <li>It does not define the overlay's reflection flow, session timers, or event schema.</li>
+      <li>Unmanaged and explicitly allowed hosts must not receive RainWall content scripts or page-hiding CSS.</li>
+      <li>Preventing a flash of distracting content takes priority over avoiding a brief blank state while an attached-tab distraction session is confirmed.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> Registered-Script Architecture</h2>
+    <p class="lead">The background compiles enabled blocked-site rules into persistent dynamic content-script registrations.</p>
+<pre>// Runtime registration: always present for managed hosts.
+{
+  id: "rainwall-managed-hosts",
+  matches: ["*://*.youtube.com/*", "*://*.tiktok.com/*"],
+  excludeMatches: ["*://music.youtube.com/*"],
+  js: ["content/content.js"],
+  css: ["content/content.css"],
+  runAt: "document_start",
+  persistAcrossSessions: true
+}
+
+// Pre-hide registration: independently enabled per blocked domain.
+{
+  id: "rainwall-prehide-youtube-com",
+  matches: ["*://*.youtube.com/*"],
+  excludeMatches: ["*://music.youtube.com/*"],
+  js: ["content/prehide.js"],
+  css: ["content/prehide.css"],
+  runAt: "document_start",
+  persistAcrossSessions: true
+}</pre>
+    <ul>
+      <li><code>*://*.youtube.com/*</code> matches both <code>youtube.com</code> and its subdomains; do not add a redundant apex-only pattern.</li>
+      <li>Exact allowed-host exceptions use exact-host <code>excludeMatches</code> entries such as <code>*://music.youtube.com/*</code>.</li>
+      <li>The runtime registration keeps access checks, overlays, countdown UI, SPA handling, productive title relabeling, and expiry behavior available on managed hosts.</li>
+      <li>The separate pre-hide registration sets <code>data-rainwall-blocking="true"</code> immediately. Its extension-packaged CSS hides page content before it can be displayed; do not depend on a page-owned stylesheet or an inline style accepted by the page's CSP.</li>
+      <li>The extension must not declare a static <code>&lt;all_urls&gt;</code> content script. Unmanaged pages do not execute RainWall code and do not message the service worker.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> Registration Reconciliation</h2>
+    <p class="lead">Settings and active productive sessions are the source of truth; registered scripts are derived browser state.</p>
+    <ul>
+      <li>Reconcile registrations after installation/update, on service-worker startup, after relevant <code>chrome.storage.sync</code> settings changes, and whenever a productive session starts, ends, expires, or is restored.</li>
+      <li>Use deterministic registration IDs and <code>chrome.scripting.getRegisteredContentScripts()</code> to update only changed registrations. Avoid routinely unregistering everything because that creates an avoidable coverage gap.</li>
+      <li>Keep the runtime registration active for every enabled blocked domain, including domains with an active productive session.</li>
+      <li>While a productive session is active, remove that domain's pre-hide registration because productive access is domain-scoped. Restore it when the session ends or expires.</li>
+      <li>Never remove a domain's pre-hide registration for a distraction session. Distraction access is attached-tab-scoped, while registrations are global across tabs.</li>
+      <li>On startup, repair stale registration state before other background initialization where possible. If a productive session expired while Chrome was closed, restored tabs may still encounter a narrow startup race before pre-hide is restored; the runtime access check remains authoritative and must block them as soon as it resolves.</li>
+      <li>Changing or unregistering a registration does not clean up code or CSS already injected into an open document. Existing tabs must receive explicit content-script cleanup or blocking messages when session/settings state changes.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> Access Check Contract</h2>
+    <p class="lead">The background service worker is the source of truth for whether this tab should be blocked.</p>
+<pre>// content -&gt; background
+{
+  type: "RAINWALL_CHECK_ACCESS",
+  url: window.location.href
+}
+
+// background -&gt; content
+{
+  blocked: true,
+  normalizedDomain: "youtube.com",
+  category: "dual-use",
+  reason: "no-active-session"
+}</pre>
+    <ul>
+      <li><code>blocked: false</code> means the content script must leave the page alone or remove any RainWall blocking artifacts already present.</li>
+      <li><code>blocked: true</code> means the content script keeps or enters the hidden state, then waits for a mount point for the overlay.</li>
+      <li>The response should include enough site/session context for the overlay to start without re-running domain matching in the content script.</li>
+      <li>Only managed hosts send this message. The background still re-runs domain matching defensively because registrations are derived state and may briefly be stale.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> Blocking Sequence</h2>
+    <p class="lead">Managed hosts are pre-hidden before the session decision so distracting content does not flash.</p>
+    <ol>
+      <li>For a domain with pre-hide enabled, <code>content/prehide.js</code> sets <code>data-rainwall-blocking="true"</code> at <code>document_start</code>.</li>
+      <li>The runtime content script sends <code>RAINWALL_CHECK_ACCESS</code>.</li>
+      <li>If access is blocked, keep the hidden state and mount the full-screen overlay host when <code>document.body</code> exists.</li>
+      <li>If the tab owns an active distraction session, remove the hidden state and continue with the lightweight running-session UI.</li>
+      <li>If a productive session is active, its pre-hide registration should already be suspended; the runtime script still confirms access and starts productive-session behavior.</li>
+      <li>Once an overlay is mounted, keep the underlying page hidden until the user leaves, starts an allowed session, or otherwise grants access.</li>
+    </ol>
+<pre>html[data-rainwall-blocking="true"] body &gt; :not(#rainwall-root) {
+  visibility: hidden !important;
+}</pre>
+    <div class="note">
+      <p>The page should not be replaced with <code>document.write</code> or redirected to an extension page. The blocker is an in-page layer so session grants and SPA navigation can keep using the original tab.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span> Overlay Mounting</h2>
+    <p class="lead">The overlay is mounted inside a closed shadow root as soon as the body is available.</p>
+    <ul>
+      <li>Create one deterministic light-DOM host: <code>&lt;div id="rainwall-root"&gt;</code>, append it directly to <code>document.body</code>, and call <code>attachShadow({ mode: "closed" })</code>.</li>
+      <li>Render all blocking-overlay markup inside that shadow root. Do not place overlay controls or text directly in the page's light DOM.</li>
+      <li>Keep the returned <code>ShadowRoot</code> reference in content-script state. A closed root is intentionally unavailable through <code>host.shadowRoot</code>, so rendering and cleanup must not rediscover it from the DOM.</li>
+      <li>If <code>document.body</code> is already present, mount synchronously.</li>
+      <li>If not, wait with a tiny DOM-ready helper or observer and mount exactly once.</li>
+      <li>Apply fixed positioning, viewport coverage, and the high z-index to the light-DOM host. Apply the overlay's component styles only inside the shadow root.</li>
+      <li>Use extension-owned shadow styles and explicit base values for typography, colors, sizing, and inherited properties. Do not rely on page CSS variables or page defaults.</li>
+      <li>The pre-hide stylesheet remains a minimal extension-packaged document-level CSS file because it must affect the host page before the shadow root exists. Shadow DOM isolates the overlay UI; it does not replace the pre-hide rule or by itself provide the CSP guarantee.</li>
+      <li>The overlay owns focus while blocking. Underlying page controls must not be reachable by pointer or keyboard.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span> Cleanup</h2>
+    <p class="lead">When RainWall grants access, blocking artifacts are removed before normal site interaction resumes.</p>
+    <ul>
+      <li>Remove <code>data-rainwall-blocking</code> from <code>document.documentElement</code>.</li>
+      <li>Remove <code>#rainwall-root</code> after access is granted and clear the retained closed-shadow reference. If RainWall needs persistent countdown or expiry UI after access, mount that UI in a separate lightweight shadow host such as <code>#rainwall-session-root</code>.</li>
+      <li>Detach overlay-only event listeners and observers.</li>
+      <li>Do not remove productive-session title relabeling observers; those belong to the productive relabeling contract.</li>
+      <li>Registration reconciliation affects future documents. Cleanup messages handle already-open documents.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">8</span> Navigation</h2>
+    <p class="lead">The content script must handle same-document URL changes after initial load without using polling or broad DOM observation.</p>
+    <ul>
+      <li>For full page loads, the document-start sequence runs again.</li>
+      <li>For SPA history changes, re-check access when <code>location.href</code> changes through <code>history.pushState</code>, <code>history.replaceState</code>, or <code>popstate</code>.</li>
+      <li>Install SPA navigation hooks only after the first access check shows the current host is blocked or session-relevant. Unmanaged pages never receive the runtime registration.</li>
+      <li>Do not poll the URL. Install one lightweight history wrapper and one <code>popstate</code> listener, debounce checks in the same task or animation frame, and skip work if the URL has not changed.</li>
+      <li>A same-document SPA change cannot move the tab to a different origin. Cross-origin links and different-domain navigations are normal page loads, so the <code>document_start</code> sequence handles them.</li>
+      <li>The background separately watches URL changes for tabs that own attached distraction sessions. If one leaves its session domain, the background ends that session and cancels its alarms; the SPA hook is not responsible for cross-domain ownership cleanup.</li>
+      <li>If the new URL remains blocked with no session grant, keep or re-enter the blocking state.</li>
+      <li>If the new URL becomes allowed, clean up blocking artifacts.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">9</span> Failure Policy</h2>
+    <p class="lead">A failed access check should avoid accidental blank pages.</p>
+    <ul>
+      <li>If a managed page was pre-hidden and the access check fails, remove <code>data-rainwall-blocking</code> and allow by default.</li>
+      <li>If a page is already hidden and the overlay cannot mount, remove the hiding attribute and log an extension error.</li>
+      <li>If the access check fails, allow by default so RainWall does not interfere with ordinary browsing. Do not add an explicit timeout in the v2 first pass.</li>
+      <li>A failed access check means the content script asked the background service worker whether the current URL should be blocked, but did not receive a usable answer. This is expected to be rare and usually indicates an extension/runtime problem rather than normal browsing behavior.</li>
+      <li>Concrete failure cases: <code>chrome.runtime.sendMessage</code> rejects, the extension context is invalidated during reload/update, the background service worker throws while reading storage or session state, or the response has the wrong shape.</li>
+      <li>When this happens, log an extension error for debugging and append a small local diagnostic event to <code>chrome.storage.local</code>. The diagnostic event should be failure-only, bounded by the event-retention policy, and should not trigger network sync. Its exact field shape belongs to the event schema spec.</li>
+      <li>Do not leave a tab permanently blank because the service worker slept, messaging failed, or the DOM mount point was unavailable.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">10</span> Manual QA</h2>
+    <table>
+      <tbody><tr><th>Case</th><th>Expected result</th></tr>
+      <tr><td>Unmanaged site</td><td>No RainWall script, message, blank flash, overlay, or DOM artifact.</td></tr>
+      <tr><td>Blocked site with no session</td><td>No visible page content before the overlay appears.</td></tr>
+      <tr><td>Host page with aggressive global CSS</td><td>Page selectors do not restyle overlay internals, and overlay component styles do not leak into the page.</td></tr>
+      <tr><td>Host page with strict <code>style-src</code> CSP</td><td>Pre-hide and overlay styling still work without relying on page-owned or CSP-approved inline styles.</td></tr>
+      <tr><td>Apex and descendant hosts</td><td>One wildcard-host match pattern covers both <code>youtube.com</code> and its descendants.</td></tr>
+      <tr><td>Blocked site with active productive session</td><td>Runtime behavior remains active, but pre-hide is suspended across matching tabs.</td></tr>
+      <tr><td>Attached distraction-session tab</td><td>The page may be blank briefly, then reveals after the tab-scoped grant is confirmed.</td></tr>
+      <tr><td>Different tab during distraction session</td><td>Pre-hide remains active and the normal overlay appears.</td></tr>
+      <tr><td>Allowed host</td><td>The exact host is excluded from both runtime and pre-hide registrations.</td></tr>
+      <tr><td>Settings change</td><td>Only affected dynamic registrations change; existing tabs receive explicit cleanup or re-check behavior.</td></tr>
+      <tr><td>Restart after productive-session expiry</td><td>Startup reconciliation restores pre-hide; any restored-tab race is corrected by the runtime access check.</td></tr>
+      <tr><td>SPA navigation changes <code>location.href</code></td><td>RainWall re-checks access once per URL change without polling.</td></tr>
+      <tr><td>Overlay grants access</td><td>Hiding attribute and blocking overlay are cleaned up.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section>
+    <h2><span class="num">11</span> Explicit Non-Goal</h2>
+    <p class="lead"><code>declarativeNetRequest</code> is not the primary blocking mechanism.</p>
+    <ul>
+      <li>RainWall needs an in-page reflection overlay, session-in-place behavior, attached-tab access, countdown UI, productive relabeling, and SPA handling.</li>
+      <li>Blocking or redirecting the main-frame network request would replace that interaction model rather than implement it.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">12</span> Deferred Follow-Up</h2>
+    <div class="open-q">
+      <p><strong>Timeout follow-up.</strong> If manual QA later shows access checks can hang without Chrome surfacing a message failure, add a conservative timeout then. Do not start with a custom timeout in the first implementation.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">13</span> Status</h2>
+    <p class="lead">Consolidated for Milestone 0 and ready to serve as the implementation contract for flicker-free blocking.</p>
+  </section>
+
+  <section id="user-comments">
+    <h2><span class="num">*</span> User Comments <span id="comment-count">0</span></h2>
+    <div class="empty" id="comments-empty" style="display: block;">No comments yet.</div>
+    <div id="comments-list"></div>
+  </section>
+</div>
+
+<div id="edit-toolbar" class="empty"><span id="save-status" style="color: var(--muted);"></span></div>
+<button id="general-comment-btn" title="Add a general comment">Add comment</button>
+<button id="comment-btn">Comment</button>
+<div id="comment-pop">
+  <div class="quoted" id="comment-quoted">General comment</div>
+  <textarea id="comment-input" placeholder="Write your comment..."></textarea>
+  <div class="row">
+    <button class="btn" id="comment-cancel">Cancel</button>
+    <button class="btn primary" id="comment-save">Add comment</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const btn = document.getElementById('comment-btn');
+  const pop = document.getElementById('comment-pop');
+  const quoted = document.getElementById('comment-quoted');
+  const input = document.getElementById('comment-input');
+  const list = document.getElementById('comments-list');
+  const empty = document.getElementById('comments-empty');
+  const count = document.getElementById('comment-count');
+  let savedRange = null;
+  let savedText = '';
+
+  function insideCommentUI(node) {
+    return pop.contains(node) || btn.contains(node) ||
+      document.getElementById('general-comment-btn').contains(node) ||
+      document.getElementById('user-comments').contains(node);
+  }
+
+  document.addEventListener('mouseup', function (e) {
+    if (insideCommentUI(e.target)) return;
+    setTimeout(function () {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) { btn.style.display = 'none'; return; }
+      const text = sel.toString().trim();
+      if (!text) { btn.style.display = 'none'; return; }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      savedRange = range.cloneRange();
+      savedText = text;
+      btn.style.top = (window.scrollY + rect.top - 42) + 'px';
+      btn.style.left = (window.scrollX + rect.left + rect.width / 2 - 45) + 'px';
+      btn.style.display = 'block';
+    }, 0);
+  });
+
+  btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  btn.addEventListener('click', function () {
+    const rect = savedRange.getBoundingClientRect();
+    pop.style.top = (window.scrollY + rect.bottom + 8) + 'px';
+    pop.style.left = Math.max(10, Math.min(window.scrollX + rect.left, window.scrollX + document.documentElement.clientWidth - 340)) + 'px';
+    quoted.textContent = '"' + savedText + '"';
+    pop.style.display = 'block';
+    btn.style.display = 'none';
+    input.focus();
+  });
+
+  document.getElementById('general-comment-btn').addEventListener('click', function () {
+    savedRange = null;
+    savedText = '';
+    quoted.textContent = 'General comment';
+    pop.style.left = (window.scrollX + 22) + 'px';
+    pop.style.top = (window.scrollY + Math.max(60, document.documentElement.clientHeight - 280)) + 'px';
+    pop.style.display = 'block';
+    btn.style.display = 'none';
+    input.focus();
+  });
+
+  document.getElementById('comment-cancel').addEventListener('click', function () {
+    pop.style.display = 'none';
+    input.value = '';
+  });
+
+  document.getElementById('comment-save').addEventListener('click', function () {
+    const body = input.value.trim();
+    if (!body) { input.focus(); return; }
+    try {
+      if (savedRange) {
+        const mark = document.createElement('mark');
+        mark.className = 'user-hl';
+        savedRange.surroundContents(mark);
+      }
+    } catch (err) {}
+    addComment(savedText, body, new Date().toISOString());
+    refreshComments();
+    pop.style.display = 'none';
+    input.value = '';
+    window.getSelection().removeAllRanges();
+    savedRange = null;
+  });
+
+  function addComment(ref, body, iso) {
+    const item = document.createElement('div');
+    item.className = 'comment-item';
+    const refEl = document.createElement('div');
+    refEl.className = ref ? 'ref' : 'ref general';
+    refEl.textContent = ref ? '"' + ref + '"' : 'General comment';
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'body';
+    bodyEl.textContent = body;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const time = document.createElement('span');
+    time.className = 'time';
+    time.setAttribute('data-time', iso);
+    time.textContent = new Date(iso).toLocaleString();
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = 'Delete';
+    meta.appendChild(time);
+    meta.appendChild(del);
+    item.appendChild(refEl);
+    item.appendChild(bodyEl);
+    item.appendChild(meta);
+    list.appendChild(item);
+  }
+
+  list.addEventListener('click', function (e) {
+    if (e.target && e.target.classList.contains('del')) {
+      e.target.closest('.comment-item').remove();
+      refreshComments();
+    }
+  });
+
+  function refreshComments() {
+    const n = list.querySelectorAll('.comment-item').length;
+    count.textContent = String(n);
+    empty.style.display = n === 0 ? 'block' : 'none';
+    if (typeof window.__scheduleAutosave === 'function') window.__scheduleAutosave();
+  }
+  refreshComments();
+})();
+</script>
+
+<script>
+(function () {
+  const EXCLUDE = ['SCRIPT', 'STYLE', 'BUTTON', 'TEXTAREA', 'INPUT'];
+  document.addEventListener('dblclick', function (e) {
+    const el = e.target;
+    if (!el || EXCLUDE.includes(el.tagName)) return;
+    if (el.closest('#edit-toolbar, #comment-pop, #comment-btn, #general-comment-btn, #user-comments')) return;
+    if (el.isContentEditable) return;
+    el.setAttribute('contenteditable', 'true');
+    el.focus();
+    function finish() {
+      el.removeAttribute('contenteditable');
+      el.removeEventListener('blur', finish);
+      el.removeEventListener('keydown', onKey);
+      if (typeof window.__scheduleAutosave === 'function') window.__scheduleAutosave();
+    }
+    function onKey(ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); el.blur(); }
+      if (ev.key === 'Enter' && !ev.shiftKey && !/^(P|LI|TD|TH|PRE|DIV)$/.test(el.tagName)) {
+        ev.preventDefault();
+        el.blur();
+      }
+    }
+    el.addEventListener('blur', finish);
+    el.addEventListener('keydown', onKey);
+  });
+
+  function currentHtml() {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll('[contenteditable]').forEach(function (n) {
+      n.removeAttribute('contenteditable');
+    });
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+  }
+
+  const toolbar = document.getElementById('edit-toolbar');
+  const status = document.getElementById('save-status');
+  const canAutosave = location.protocol === 'http:' || location.protocol === 'https:';
+  const fileName = decodeURIComponent(location.pathname.split('/').pop()) || 'rainwall-v2-flicker-free-blocking-spec.html';
+  let saveTimer = null;
+  let saving = false;
+  let pending = false;
+
+  function setStatus(msg, color) {
+    status.textContent = msg;
+    status.style.color = color || 'var(--muted)';
+    toolbar.classList.toggle('empty', !msg);
+  }
+  if (!canAutosave) setStatus('Not autosaving: open this page through serve.py.', 'var(--danger)');
+
+  async function writeToServer() {
+    const res = await fetch('/save/' + encodeURIComponent(fileName), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/html' },
+      body: currentHtml()
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  }
+
+  async function doSave() {
+    if (!canAutosave) return;
+    if (saving) { pending = true; return; }
+    saving = true;
+    try {
+      await writeToServer();
+      setStatus('');
+    } catch (err) {
+      setStatus('Save failed. Is serve.py running?', 'var(--danger)');
+    } finally {
+      saving = false;
+      if (pending) { pending = false; doSave(); }
+    }
+  }
+
+  window.__scheduleAutosave = function () {
+    if (!canAutosave) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(doSave, 800);
+  };
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'comment-input') return;
+    window.__scheduleAutosave();
+  });
+})();
+</script>
+</body></html>
