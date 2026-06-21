@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "RainWall",
+  "version": "2.0.0",
+  "description": "Add a deliberate pause before opening distracting websites.",
+  "permissions": [
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "RainWall settings"
+  }
+}
