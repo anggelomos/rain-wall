@@ -17,6 +17,11 @@
 - When modifying tab-close or messaging logic, watch `chrome://extensions/?errors` for runtime logs and ensure no unhandled promise rejections.
 
 ## Development Logs
+- Store milestone implementation plans in `dev-logs/` using
+  `m{n}-implementation-plan.md`, for example
+  `dev-logs/m1-implementation-plan.md`.
+- Keep implementation plans current when material scope, sequencing, testing,
+  or acceptance criteria change during development.
 - Store decision logs in `dev-logs/` using the template and naming rules in `dev-logs/README.md`.
 - Logs explain meaningful decisions and their reasoning.
 - Log meaningful decisions, you can decide what's a meaningful decision but just as reference, it could be considered a meaningful decision when it involves alternatives, defines behavior or boundaries, resolves ambiguity, accepts a tradeoff, or would help future debugging or modification.

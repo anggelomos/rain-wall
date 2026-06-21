@@ -2,6 +2,25 @@
 
 Development logs preserve meaningful decisions and their reasoning. They are not commit summaries, Git diff descriptions, or chronological work diaries.
 
+## Milestone Implementation Plans
+
+Store each milestone's reviewed implementation plan in this directory using:
+
+```text
+m{n}-implementation-plan.md
+```
+
+For example:
+
+```text
+m1-implementation-plan.md
+```
+
+Implementation plans define intended scope, sequencing, testing, and acceptance
+criteria. Update the plan when development materially changes those agreements.
+Plans are separate from numbered decision logs and do not consume a decision
+identifier.
+
 ## When to Write a Log
 
 Write a separate log when a decision:
