@@ -87,14 +87,17 @@ Build a tested pure state-transition model, then vanilla HTML/CSS/ESM UI.
 
 Support:
 
-- Add, remove, enable, disable, and recategorize blocked sites.
+- Add, remove, and recategorize blocked sites. M1 does not expose pause/resume;
+  removing a site is the user-facing way to stop blocking it.
 - Display normalized domains.
 - Reject duplicates and covered narrower rules.
 - Replace covered narrower rules with an explanatory message.
 - Add/remove exact allowed hosts independently.
-- Customize dual-use tracker labels.
+- Keep canonical dual-use tracker-label defaults without exposing an M1 editor.
 - Show title-replacement controls only for dual-use rules and only inside a collapsed-by-default `Advanced configuration` disclosure; expose no title-replacement controls in the normal site editor.
-- Within that disclosure, enable/configure the optional regex replacement, force global matching, and provide a default-on case-insensitive toggle.
+- Within that disclosure, configure the optional regex replacement, force
+  global matching, and provide a default-on case-insensitive toggle. Saving an
+  empty pattern disables title replacement.
 - Preview using editable `Test preview title - Rainwall`.
 - Show transformed output, validation errors, or `No match: title will stay unchanged`.
 - Persist only valid actions and show concrete inline feedback.
@@ -107,7 +110,8 @@ Add `m1-005-popup-site-manager.md`, review, and commit.
 
 - Run all tests and syntax checks.
 - Load the unpacked extension and verify storage, popup, registrations, exclusions, failure behavior, and extension error logs.
-- Add the root README with development, testing, and QA instructions.
+- Review the root README's development, testing, and QA instructions against
+  the completed milestone.
 - Update the packaging command for v2 and remove `intercept_page`.
 - Remove `.gitkeep` files once directories contain real files.
 - Update the milestone plan if implementation changes the agreement.
