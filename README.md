@@ -11,13 +11,22 @@ Run the automated tests:
 npm test
 ```
 
-Create the distribution archive:
+Create a production distribution (the default):
 
 ```sh
 npm run package
 ```
 
-The archive is written to `dist/rain-wall-v2.zip`.
+Create a development distribution with the temporary 20-second controls:
+
+```powershell
+$env:RAINWALL_ENVIRONMENT = "development"
+npm run package
+```
+
+The archive is written to `dist/rain-wall-v2.zip`. A directly loadable copy is
+written to `dist/rain-wall-build`. Only the exact environment value
+`development` enables development features.
 
 Load the extension in Chrome:
 
