@@ -12,6 +12,31 @@
     </header>
 
     <main class="app-main">
+      <section class="panel today-panel" aria-labelledby="today-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="today-title">Today</h2>
+            <p>A gentle snapshot of the choices you made.</p>
+          </div>
+        </div>
+        <div id="today-summary" class="today-summary" aria-live="polite"></div>
+      </section>
+      <section class="panel" aria-labelledby="webhook-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="webhook-title">Data sync</h2>
+            <p>Send RainWall events to your private n8n webhook.</p>
+          </div>
+        </div>
+        <form id="webhook-form" class="add-form" novalidate>
+          <label class="field">
+            <span>Webhook URL</span>
+            <input id="webhook-url" name="webhookUrl" type="url" placeholder="https://example.com/webhook" autocomplete="off">
+          </label>
+          <button class="button button-primary" type="submit">Save webhook</button>
+          <p id="webhook-feedback" class="action-feedback" role="status" aria-live="polite" hidden></p>
+        </form>
+      </section>
       <section class="panel" aria-labelledby="blocked-sites-title">
         <div class="section-heading">
           <div>

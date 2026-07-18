@@ -1,4 +1,6 @@
 import { createSettingsStorage } from "../shared/settings-storage.js";
+import { LOCAL_EVENTS_KEY } from "../shared/event-store.js";
+import { formatSummaryMinutes, summarizeToday } from "../shared/today-summary.js";
 import {
   addAllowedHost,
   addBlockedSite,
@@ -22,8 +24,29 @@ const emptySitesElement = document.querySelector("#empty-sites");
 const emptyAllowedElement = document.querySelector("#empty-allowed");
 const addSiteForm = document.querySelector("#add-site-form");
 const addAllowedForm = document.querySelector("#add-allowed-form");
+const todaySummaryElement = document.querySelector("#today-summary");
+const webhookForm = document.querySelector("#webhook-form");
+const webhookUrlElement = document.querySelector("#webhook-url");
+const webhookFeedbackElement = document.querySelector("#webhook-feedback");
 
 let settings = await settingsStorage.getSettings();
+webhookUrlElement.value = settings.webhookUrl;
+
+function summaryMetric(value, label, className = "") {
+  return `<div class="summary-metric ${className}"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></div>`;
+}
+
+async function renderTodaySummary() {
+  const stored = await chrome.storage.local.get(LOCAL_EVENTS_KEY);
+  const summary = summarizeToday(stored[LOCAL_EVENTS_KEY]);
+  todaySummaryElement.innerHTML = [
+    summaryMetric(summary.cravingsLogged, "Cravings logged", "summary-wide"),
+    summaryMetric(summary.productiveSessions, "Productive sessions"),
+    summaryMetric(summary.distractionSessions, "Distraction sessions"),
+    summaryMetric(formatSummaryMinutes(summary.productiveMinutes), "Productive time"),
+    summaryMetric(formatSummaryMinutes(summary.distractionMinutes), "Distraction time")
+  ].join("");
+}
 
 function escapeHtml(value) {
   return String(value)
@@ -326,6 +349,23 @@ addAllowedForm.addEventListener("submit", async (event) => {
   );
 });
 
+webhookForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const value = webhookUrlElement.value.trim();
+  if (value) {
+    try {
+      const url = new URL(value);
+      if (!["http:", "https:"].includes(url.protocol)) throw new Error();
+    } catch {
+      showFeedback(webhookFeedbackElement, { type: "error", message: "Enter a valid HTTP or HTTPS webhook URL." });
+      return;
+    }
+  }
+  settings = await settingsStorage.updateSettings((current) => ({ ...current, webhookUrl: value }));
+  webhookUrlElement.value = settings.webhookUrl;
+  showFeedback(webhookFeedbackElement, { type: "success", message: value ? "Webhook saved. Pending events will sync automatically." : "Webhook disabled." });
+});
+
 document.addEventListener("click", async (event) => {
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (!action) return;
@@ -405,3 +445,4 @@ document.addEventListener("submit", async (event) => {
 });
 
 render();
+await renderTodaySummary();

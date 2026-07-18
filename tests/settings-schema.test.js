@@ -17,7 +17,8 @@ test("creates independent default settings objects", () => {
     blockedSites: [],
     allowedHosts: [],
     webhookUrl: "",
-    timerPosition: "top-right"
+    timerPosition: "top-right",
+    overlayTheme: "dark"
   });
 
   first.blockedSites.push({ domain: "example.com" });
@@ -40,9 +41,14 @@ test("repairs malformed top-level settings field by field", () => {
       blockedSites: [],
       allowedHosts: [],
       webhookUrl: "",
-      timerPosition: "top-right"
+      timerPosition: "bottom-left",
+      overlayTheme: "dark"
     }
   );
+});
+
+test("repairs the retired light overlay preference to dark", () => {
+  assert.equal(canonicalizeSettings({ overlayTheme: "light" }).overlayTheme, "dark");
 });
 
 test("normalizes and deduplicates allowed hosts while dropping invalid entries", () => {

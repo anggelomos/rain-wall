@@ -373,10 +373,23 @@
     </div>
 
     <h3>Recognize — canonical body and emotion options</h3>
-    <p>Body locations are a single multi-select list. Emotions use a <strong>two-phase picker</strong>: the user first sees six broad feelings, and selecting one reveals a smaller set of more specific emotions under it. Both the broad feeling and the specific one are kept. Each entry has a stable key (stored) and a display label (shown). A free-text <strong>“Something else”</strong> option lets the user add a value the lists do not cover. These are starting lists meant to be refined.</p>
-    <p>Storage shapes (see the event schema spec): <code>bodySensation</code> is a flat array of body-location keys. <code>emotion</code> is an array of <code>{ primary, specific }</code> objects, where <code>specific</code> is <code>null</code> if the user picked a broad feeling without drilling in, and the same <code>primary</code> repeats once per chosen specific. Example: <code>[{ primary: "anxious", specific: "overwhelmed" }, { primary: "bored", specific: "restless" }]</code>.</p>
+    <p>Body awareness uses a <strong>two-phase picker</strong>: the user first selects one or more sensations, then answers “Where do you feel it?” with one or more body locations. Emotions use a separate two-phase picker: the user first sees six broad feelings, and selecting one reveals optional, more specific emotions. Each entry has a stable key (stored) and a display label (shown).</p>
+    <p>Storage shapes (see the event schema spec): <code>bodySensation</code> is a flat array of sensation keys and <code>bodyLocation</code> is a flat array of body-location keys. <code>emotion</code> is an array of <code>{ primary, specific }</code> objects, where <code>specific</code> is <code>null</code> if the user picked a broad feeling without drilling in, and the same <code>primary</code> repeats once per chosen specific. Example: <code>[{ primary: "anxious", specific: "overwhelmed" }, { primary: "bored", specific: "restless" }]</code>.</p>
     <div class="two-col">
       <div class="card">
+        <h3>Body sensations</h3>
+        <ul>
+          <li><code>tightness</code> — Tightness</li>
+          <li><code>pressure</code> — Pressure</li>
+          <li><code>heaviness</code> — Heaviness</li>
+          <li><code>tingling</code> — Tingling</li>
+          <li><code>warmth</code> — Warmth</li>
+          <li><code>cold</code> — Cold</li>
+          <li><code>fluttering</code> — Fluttering</li>
+          <li><code>pulsing</code> — Pulsing</li>
+          <li><code>restlessness</code> — Restlessness</li>
+          <li><code>numbness</code> — Numbness</li>
+        </ul>
         <h3>Body locations</h3>
         <ul>
           <li><code>head</code> — Head</li>
@@ -593,7 +606,8 @@ icons/</pre>
   },
   reflection: {
     logNote,
-    bodySensation,        // array of selected body-part tags
+    bodySensation,        // array of selected sensation tags
+    bodyLocation,         // array of selected body-part tags
     emotion,              // array of { primary, specific } objects
     triggerChecklist,     // { cue, precedingActivity, emotionalContext, unmetNeed, story }
     nurtureIntention,

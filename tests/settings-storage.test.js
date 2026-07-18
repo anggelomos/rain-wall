@@ -42,7 +42,8 @@ test("reads canonical settings and persists field-level repairs", async () => {
     blockedSites: [],
     allowedHosts: ["music.youtube.com"],
     webhookUrl: "",
-    timerPosition: "top-right"
+    timerPosition: "bottom-left",
+    overlayTheme: "dark"
   });
   assert.deepEqual(storageArea.writes, [settings]);
   assert.equal(storageArea.snapshot().unknown, true);
@@ -53,7 +54,8 @@ test("does not rewrite storage when settings are already canonical", async () =>
     blockedSites: [],
     allowedHosts: [],
     webhookUrl: "",
-    timerPosition: "top-right"
+    timerPosition: "top-right",
+    overlayTheme: "dark"
   };
   const storageArea = createFakeStorageArea(canonicalSettings);
   const settingsStorage = createSettingsStorage(storageArea);
@@ -77,6 +79,7 @@ test("saves a complete canonical settings object", async () => {
     allowedHosts: ["music.youtube.com"],
     webhookUrl: "  https://example.com/webhook  ",
     timerPosition: "top-right",
+    overlayTheme: "dark",
     unknown: true
   });
 
@@ -92,7 +95,8 @@ test("saves a complete canonical settings object", async () => {
     ],
     allowedHosts: ["music.youtube.com"],
     webhookUrl: "https://example.com/webhook",
-    timerPosition: "top-right"
+    timerPosition: "top-right",
+    overlayTheme: "dark"
   });
   assert.deepEqual(storageArea.writes, [saved]);
 });
@@ -102,7 +106,8 @@ test("serializes updates so concurrent popup actions do not lose changes", async
     blockedSites: [],
     allowedHosts: [],
     webhookUrl: "",
-    timerPosition: "top-right"
+    timerPosition: "top-right",
+    overlayTheme: "dark"
   });
   const settingsStorage = createSettingsStorage(storageArea);
 
@@ -133,6 +138,7 @@ test("serializes updates so concurrent popup actions do not lose changes", async
     ],
     allowedHosts: ["music.youtube.com"],
     webhookUrl: "",
-    timerPosition: "top-right"
+    timerPosition: "top-right",
+    overlayTheme: "dark"
   });
 });

@@ -4,14 +4,22 @@ import {
 } from "./domain-matching.js";
 
 const DEFAULT_TIMER_POSITION = "top-right";
+const DEFAULT_OVERLAY_THEME = "dark";
 const VALID_CATEGORIES = new Set(["distraction", "dual-use"]);
+const VALID_TIMER_POSITIONS = new Set([
+  "top-right",
+  "bottom-right",
+  "bottom-left",
+  "top-left"
+]);
 
 export function createDefaultSettings() {
   return {
     blockedSites: [],
     allowedHosts: [],
     webhookUrl: "",
-    timerPosition: DEFAULT_TIMER_POSITION
+    timerPosition: DEFAULT_TIMER_POSITION,
+    overlayTheme: DEFAULT_OVERLAY_THEME
   };
 }
 
@@ -190,9 +198,10 @@ export function canonicalizeSettings(value) {
     webhookUrl: typeof source.webhookUrl === "string"
       ? source.webhookUrl.trim()
       : "",
-    timerPosition: source.timerPosition === DEFAULT_TIMER_POSITION
+    timerPosition: VALID_TIMER_POSITIONS.has(source.timerPosition)
       ? source.timerPosition
-      : DEFAULT_TIMER_POSITION
+      : DEFAULT_TIMER_POSITION,
+    overlayTheme: DEFAULT_OVERLAY_THEME
   };
 }
 

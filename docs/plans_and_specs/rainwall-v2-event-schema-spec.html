@@ -268,6 +268,7 @@
   schemaVersion: 1,
   eventId: "550e8400-e29b-41d4-a716-446655440000",
   eventType: "session_started",
+  logType: "productive",
   timestamp: 1790592000000,
   source: "rainwall-extension",
   site: {
@@ -287,6 +288,7 @@
   reflection: {
     logNote: null,
     bodySensation: [],
+    bodyLocation: [],
     emotion: [],   // array of { primary, specific } objects
     nurtureIntention: null,
     triggerChecklist: {     // fixed object, one field per Investigate prompt
@@ -305,9 +307,10 @@
 }</pre>
     <ul>
       <li><code>eventId</code> is generated with <code>crypto.randomUUID()</code> and is stable across retries.</li>
+      <li><code>logType</code> mirrors <code>session.mode</code> at the payload root for backend routing. Sessionless log-and-leave events use <code>distraction</code>, so valid event payloads always provide a routing value.</li>
       <li><code>timestamp</code>, <code>startedAt</code>, and <code>endedAt</code> are Unix epoch milliseconds.</li>
       <li>Optional objects and fields are always included. Unavailable values are represented as <code>null</code> or an empty array, rather than omitted.</li>
-      <li><code>reflection.bodySensation</code> is a flat array of zero or more body-location keys; an empty array means nothing was selected.</li>
+      <li><code>reflection.bodySensation</code> is a flat array of zero or more sensation keys such as <code>tightness</code>, <code>warmth</code>, or <code>tingling</code>. <code>reflection.bodyLocation</code> separately stores the selected body-part keys. An empty array means nothing was selected.</li>
       <li><code>reflection.emotion</code> is an array of zero or more <code>{ primary, specific }</code> objects from the RAIN Recognize two-phase picker. <code>primary</code> is a broad-feeling key; <code>specific</code> is a finer-grained key or <code>null</code> when the user picked only the broad feeling. The same <code>primary</code> repeats once per chosen specific, for example <code>[{ primary: "anxious", specific: "overwhelmed" }, { primary: "anxious", specific: "tense" }]</code>.</li>
       <li><code>reflection.triggerChecklist</code> is a fixed object with one field per RAIN Investigate prompt: <code>cue</code>, <code>precedingActivity</code>, <code>emotionalContext</code>, <code>unmetNeed</code>, and <code>story</code>. Each value is the user's free text, or <code>null</code> when the prompt is left unanswered. The fields are stable so the n8n workflow can treat them as fixed columns. This is only the storage shape — the overlay may present the prompts as optional or reveal them progressively to keep the step light; unanswered prompts are simply stored as <code>null</code>. Example: <code>{ cue: "a notification popped up", precedingActivity: null, emotionalContext: "restless", unmetNeed: "wanted a break", story: "just one video" }</code>.</li>
       <li><code>site.normalizedDomain</code> must match the domain matching and session lifecycle specs.</li>
