@@ -1,16 +1,6 @@
 (function () {
-  const blockingAttribute = "data-rainwall-blocking";
-  const failOpenDelayMs = 1000;
-  const root = document.documentElement;
-
-  function reveal() {
-    root.removeAttribute(blockingAttribute);
-  }
-
-  root.setAttribute(blockingAttribute, "true");
-
-  // M1 has no blocking overlay, so reveal before the browser can paint. This
-  // must not depend on execution order across separate registrations.
-  queueMicrotask(reveal);
-  window.setTimeout(reveal, failOpenDelayMs);
+  // This runs independently from the runtime content script. It must only
+  // establish the pre-paint hidden state; the runtime access decision removes
+  // it on an allowed page or keeps it while the blocking UI mounts.
+  document.documentElement.setAttribute("data-rainwall-blocking", "true");
 })();

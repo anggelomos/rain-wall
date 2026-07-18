@@ -20,9 +20,16 @@ function coveredAllowedHosts(domain, allowedHosts) {
   return allowedHosts.filter((host) => hostCoversHost(domain, host));
 }
 
-export function buildDesiredRegistrations(settings) {
+export function buildDesiredRegistrations(settings, activeSessions = []) {
   const enabledRules = settings.blockedSites.filter((rule) => rule.enabled);
   if (enabledRules.length === 0) return [];
+
+  const productiveSessionDomains = new Set(activeSessions
+    .filter((session) =>
+      session?.mode === "productive" &&
+      ["active", "warning"].includes(session.status)
+    )
+    .map((session) => session.normalizedDomain));
 
   const runtimeExcludeMatches = [
     ...new Set(enabledRules.flatMap((rule) =>
@@ -39,7 +46,9 @@ export function buildDesiredRegistrations(settings) {
     ...COMMON_REGISTRATION_FIELDS
   };
 
-  const prehideRegistrations = enabledRules.map((rule) => ({
+  const prehideRegistrations = enabledRules
+    .filter((rule) => !productiveSessionDomains.has(rule.domain))
+    .map((rule) => ({
     id: prehideRegistrationId(rule.domain),
     matches: [domainToMatchPattern(rule.domain)],
     excludeMatches: coveredAllowedHosts(
@@ -49,7 +58,7 @@ export function buildDesiredRegistrations(settings) {
     js: ["content/prehide.js"],
     css: ["content/prehide.css"],
     ...COMMON_REGISTRATION_FIELDS
-  }));
+    }));
 
   return [runtimeRegistration, ...prehideRegistrations];
 }
@@ -109,9 +118,9 @@ export function planRegistrationReconciliation(current, desired) {
 
 export function createRegistrationManager(scripting) {
   return {
-    async reconcile(settings) {
+    async reconcile(settings, activeSessions = []) {
       const current = await scripting.getRegisteredContentScripts();
-      const desired = buildDesiredRegistrations(settings);
+      const desired = buildDesiredRegistrations(settings, activeSessions);
       const plan = planRegistrationReconciliation(current, desired);
 
       if (plan.unregisterIds.length > 0) {

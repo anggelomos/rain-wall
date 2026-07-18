@@ -97,6 +97,23 @@ test("builds one deterministic pre-hide registration per enabled domain", () => 
   ]);
 });
 
+test("suspends only productive-domain pre-hide registrations", () => {
+  const registrations = buildDesiredRegistrations(createSettings({
+    blockedSites: [
+      { domain: "youtube.com", category: "dual-use", enabled: true },
+      { domain: "reddit.com", category: "distraction", enabled: true }
+    ]
+  }), [
+    { normalizedDomain: "youtube.com", mode: "productive", status: "warning" },
+    { normalizedDomain: "reddit.com", mode: "distraction", status: "active" }
+  ]);
+
+  assert.deepEqual(registrations.map((registration) => registration.id), [
+    MANAGED_RUNTIME_ID,
+    `${PREHIDE_ID_PREFIX}reddit-com`
+  ]);
+});
+
 test("applies exact allowed-host exclusions only to covering domains", () => {
   const registrations = buildDesiredRegistrations(createSettings({
     blockedSites: [
