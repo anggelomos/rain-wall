@@ -1,0 +1,10 @@
+{
+  "name": "rain-wall",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "package": "pwsh -NoProfile -File scripts/package-extension.ps1",
+    "test": "node --test"
+  }
+}

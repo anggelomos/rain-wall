@@ -1,0 +1,3 @@
+html[data-rainwall-blocking="true"] body > :not(#rainwall-root) {
+  visibility: hidden !important;
+}

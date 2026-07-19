@@ -1,66 +1,130 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RainWall Settings</title>
-  <link rel="stylesheet" href="popup.css">
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <h3>RainWall</h3>
-    </div>
-    
-    <div class="content">
-      <!-- Backend endpoint section -->
-      <div class="section">
-        <h3>Backend Endpoint</h3>
-        <div class="add-backend-endpoint">
-          <input type="text" id="backendEndpoint" placeholder="Enter backend endpoint (e.g., https://api.rainwall.com/v1/intercept)" maxlength="100">
-          <button id="addBackendEndpoint">Add</button>
-        </div>
-      </div>
-      
-      <!-- Websites to Intercept Section -->
-      <div class="section">
-        <h3>Websites to Intercept</h3>
-        <div class="add-website">
-          <input type="text" id="newWebsite" placeholder="Enter website (e.g., facebook.com)" maxlength="100">
-          <button id="addWebsite">Add</button>
-        </div>
-        
-        <div class="website-list">
-          
-          <ul id="websiteList"></ul>
-        </div>
-      </div>
-      
-      <!-- Valid Subdomains Section -->
-      <div class="section">
-        <h3>Valid Subdomains (Not Intercepted):</h3>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RainWall settings</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>RainWall</h1>
+    </header>
 
-        <div class="add-website">
-          <input type="text" id="newSubdomain" placeholder="Enter subdomain (e.g., music.youtube.com)" maxlength="100">
-          <button id="addSubdomain">Add</button>
+    <main class="app-main">
+      <section class="panel today-panel" aria-labelledby="today-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="today-title">Today</h2>
+            <p>A gentle snapshot of the choices you made.</p>
+          </div>
         </div>
-        
-        <div class="website-list">
-          <ul id="subdomainList"></ul>
+        <div id="today-summary" class="today-summary" aria-live="polite"></div>
+      </section>
+      <section class="panel" aria-labelledby="webhook-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="webhook-title">Data sync</h2>
+            <p>Send RainWall events to your private n8n webhook.</p>
+          </div>
         </div>
-      </div>
-      
-      <div class="actions">
-        <button id="resetDefaults" class="secondary">Reset to Defaults</button>
-        <button id="clearAll" class="danger">Clear All</button>
-      </div>
-    </div>
-    
-    <div class="footer">
-      <p>Changes are saved automatically</p>
-    </div>
-  </div>
-  
-  <script src="popup.js"></script>
-</body>
+        <form id="webhook-form" class="add-form" novalidate>
+          <label class="field">
+            <span>Webhook URL</span>
+            <input id="webhook-url" name="webhookUrl" type="url" placeholder="https://example.com/webhook" autocomplete="off">
+          </label>
+          <button class="button button-primary" type="submit">Save webhook</button>
+          <p id="webhook-feedback" class="action-feedback" role="status" aria-live="polite" hidden></p>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="blocked-sites-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="blocked-sites-title">Blocked sites</h2>
+            <p>Block distracting sites to help you stay focused.</p>
+          </div>
+          <span id="site-count" class="count-badge">0</span>
+        </div>
+
+        <form id="add-site-form" class="add-form" novalidate>
+          <label class="field field-grow">
+            <span>Website</span>
+            <input
+              id="site-input"
+              name="site"
+              type="text"
+              placeholder="example.com"
+              autocomplete="off"
+              required
+            >
+          </label>
+          <label class="field">
+            <span class="label-with-help">
+              Category
+              <span class="info-tip" tabindex="0" aria-label="What do the categories mean?">
+                i
+                <span class="info-tip-content" role="tooltip">
+                  Sets how a site is treated. Distractive sites are always
+                  blocked. Productive sites are blocked too, but can be opened
+                  during a productive session (e.g. YouTube for tutorials).
+                </span>
+              </span>
+            </span>
+            <span class="select-wrap">
+              <select name="category">
+                <option value="distraction">Distractive</option>
+                <option value="dual-use">Productive</option>
+              </select>
+            </span>
+          </label>
+          <button class="button button-primary" type="submit">Block site</button>
+          <p
+            id="blocked-feedback"
+            class="action-feedback"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></p>
+        </form>
+
+        <div id="site-list" class="card-list"></div>
+        <p id="empty-sites" class="empty-state">No blocked sites yet.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="allowed-hosts-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="allowed-hosts-title">Allowed sub-domains</h2>
+            <p>These stay open even when their main site is blocked — e.g. allow mail.google.com while google.com is blocked.</p>
+          </div>
+          <span id="allowed-count" class="count-badge">0</span>
+        </div>
+
+        <form id="add-allowed-form" class="add-form add-form-simple" novalidate>
+          <label class="field field-grow">
+            <span>Sub-domain</span>
+            <input
+              name="host"
+              type="text"
+              placeholder="subdomain.example.com"
+              autocomplete="off"
+              required
+            >
+          </label>
+          <button class="button button-primary" type="submit">Allow sub-domain</button>
+          <p
+            id="allowed-feedback"
+            class="action-feedback"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></p>
+        </form>
+
+        <ul id="allowed-list" class="allowed-list"></ul>
+        <p id="empty-allowed" class="empty-state">No allowed sub-domains yet.</p>
+      </section>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
 </html>

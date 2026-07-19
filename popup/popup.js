@@ -1,307 +1,448 @@
-// Default websites list
-const DEFAULT_WEBSITES = [
-  "youtube.com",
-  "facebook.com",
-  "instagram.com",
-  "twitter.com",
-  "x.com",
-  "tiktok.com",
-  "reddit.com",
-  "twitch.tv",
-];
+import { createSettingsStorage } from "../shared/settings-storage.js";
+import { LOCAL_EVENTS_KEY } from "../shared/event-store.js";
+import { formatSummaryMinutes, summarizeToday } from "../shared/today-summary.js";
+import {
+  addAllowedHost,
+  addBlockedSite,
+  changeBlockedSiteCategory,
+  createTitlePreview,
+  removeAllowedHost,
+  removeBlockedSite,
+  setTitleReplacement
+} from "./site-manager-model.js";
 
-// Default valid subdomains list
-const DEFAULT_VALID_SUBDOMAINS = [
-  "music.youtube.com",
-  "studio.youtube.com",
-  "developers.facebook.com",
-  "business.facebook.com",
-];
+const settingsStorage = createSettingsStorage(chrome.storage.sync);
+const DEFAULT_PREVIEW_TITLE = "Test preview title - Rainwall";
 
-let currentWebsites = [];
-let currentSubdomains = [];
-let currentBackendEndpoint = "";
+const blockedFeedbackElement = document.querySelector("#blocked-feedback");
+const allowedFeedbackElement = document.querySelector("#allowed-feedback");
+const siteCountElement = document.querySelector("#site-count");
+const allowedCountElement = document.querySelector("#allowed-count");
+const siteListElement = document.querySelector("#site-list");
+const allowedListElement = document.querySelector("#allowed-list");
+const emptySitesElement = document.querySelector("#empty-sites");
+const emptyAllowedElement = document.querySelector("#empty-allowed");
+const addSiteForm = document.querySelector("#add-site-form");
+const addAllowedForm = document.querySelector("#add-allowed-form");
+const todaySummaryElement = document.querySelector("#today-summary");
+const webhookForm = document.querySelector("#webhook-form");
+const webhookUrlElement = document.querySelector("#webhook-url");
+const webhookFeedbackElement = document.querySelector("#webhook-feedback");
 
-// DOM elements
-const newWebsiteInput = document.getElementById("newWebsite");
-const addWebsiteBtn = document.getElementById("addWebsite");
-const websiteList = document.getElementById("websiteList");
+let settings = await settingsStorage.getSettings();
+webhookUrlElement.value = settings.webhookUrl;
 
-const newSubdomainInput = document.getElementById("newSubdomain");
-const addSubdomainBtn = document.getElementById("addSubdomain");
-const subdomainList = document.getElementById("subdomainList");
+function summaryMetric(value, label, className = "") {
+  return `<div class="summary-metric ${className}"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></div>`;
+}
 
-const backendEndpointInput = document.getElementById("backendEndpoint");
-const addBackendEndpointBtn = document.getElementById("addBackendEndpoint");
+async function renderTodaySummary() {
+  const stored = await chrome.storage.local.get(LOCAL_EVENTS_KEY);
+  const summary = summarizeToday(stored[LOCAL_EVENTS_KEY]);
+  todaySummaryElement.innerHTML = [
+    summaryMetric(summary.cravingsLogged, "Cravings logged", "summary-wide"),
+    summaryMetric(summary.productiveSessions, "Productive sessions"),
+    summaryMetric(summary.distractionSessions, "Distraction sessions"),
+    summaryMetric(formatSummaryMinutes(summary.productiveMinutes), "Productive time"),
+    summaryMetric(formatSummaryMinutes(summary.distractionMinutes), "Distraction time")
+  ].join("");
+}
 
-const resetDefaultsBtn = document.getElementById("resetDefaults");
-const clearAllBtn = document.getElementById("clearAll");
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
 
-// Initialize popup
-document.addEventListener("DOMContentLoaded", async () => {
-  await loadData();
-  setupEventListeners();
+function showFeedback(element, notice) {
+  element.hidden = !notice;
+  if (!notice) return;
+
+  element.dataset.type = notice.type;
+  element.textContent = notice.message;
+}
+
+function titleReplacementMarkup(rule) {
+  const replacement = rule.titleReplacement;
+  const pattern = replacement?.pattern ?? "";
+  const replaceWith = replacement?.replaceWith ?? "";
+  const caseInsensitive = replacement
+    ? replacement.flags.includes("i")
+    : true;
+
+  return `
+    <details class="advanced">
+      <summary>Advanced configuration</summary>
+      <form class="advanced-content" data-form="title-replacement" data-domain="${escapeHtml(rule.domain)}">
+        <div class="advanced-section-title">
+          Tab title replacement
+          <span class="info-tip" tabindex="0" aria-label="What is tab title replacement for?">
+            i
+            <span class="info-tip-content" role="tooltip">
+              For time-tracking apps that recognize a site by its tab title.
+              Rewrite the title so productive time on this site is logged
+              correctly. Leave the title text empty to turn it off.
+            </span>
+          </span>
+        </div>
+        <div class="advanced-grid">
+          <label class="field">
+            <span class="info-label">
+              Title text to replace
+              <span class="info-icon" title="JavaScript regular expressions are supported." aria-label="Regex is supported">i</span>
+            </span>
+            <input name="pattern" value="${escapeHtml(pattern)}">
+          </label>
+          <label class="field">
+            <span>Replace with</span>
+            <input
+              name="replaceWith"
+              maxlength="50"
+              value="${escapeHtml(replaceWith)}"
+            >
+          </label>
+        </div>
+        <label class="checkbox-row">
+          <input
+            type="checkbox"
+            name="caseInsensitive"
+            ${caseInsensitive ? "checked" : ""}
+          >
+          Case-insensitive matching
+        </label>
+        <p class="helper">All matches are replaced. Capture groups such as $1 are supported.</p>
+        <div class="preview-group">
+          <label class="field">
+            <span>Preview title</span>
+            <input
+              name="sampleTitle"
+              value="${escapeHtml(DEFAULT_PREVIEW_TITLE)}"
+              data-action="preview-input"
+            >
+          </label>
+          <div class="preview" aria-live="polite">
+            <p class="preview-label">Preview</p>
+            <p class="preview-output" data-preview-output>
+              ${escapeHtml(DEFAULT_PREVIEW_TITLE)}
+            </p>
+          </div>
+        </div>
+        <button class="button button-secondary" type="submit">
+          Save title replacement
+        </button>
+      </form>
+    </details>
+  `;
+}
+
+function siteCardMarkup(rule) {
+  const isDualUse = rule.category === "dual-use";
+
+  return `
+    <article class="site-card" data-domain="${escapeHtml(rule.domain)}">
+      <div class="site-card-main">
+        <div class="site-card-header">
+          <h3 class="site-domain">${escapeHtml(rule.domain)}</h3>
+        </div>
+        <div class="site-controls">
+          <label class="field">
+            <span class="label-with-help">
+              Category
+              <span class="info-tip" tabindex="0" aria-label="What do the categories mean?">
+                i
+                <span class="info-tip-content" role="tooltip">
+                  Sets how a site is treated. Distractive sites are always
+                  blocked. Productive sites are blocked too, but can be opened
+                  during a productive session (e.g. YouTube for tutorials).
+                </span>
+              </span>
+            </span>
+            <span class="select-wrap">
+              <select data-action="category">
+                <option value="distraction" ${rule.category === "distraction" ? "selected" : ""}>
+                  Distractive
+                </option>
+                <option value="dual-use" ${isDualUse ? "selected" : ""}>
+                  Productive
+                </option>
+              </select>
+            </span>
+          </label>
+          <button
+            class="button button-danger button-small"
+            type="button"
+            data-action="request-remove-site"
+          >
+            Remove
+          </button>
+          <div class="confirm-remove" data-confirm-remove hidden>
+            <span>Are you sure you want to remove ${escapeHtml(rule.domain)}?</span>
+            <button
+              class="button button-secondary button-small"
+              type="button"
+              data-action="cancel-remove"
+            >
+              Cancel
+            </button>
+            <button
+              class="button button-danger button-small"
+              type="button"
+              data-action="confirm-remove-site"
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+      </div>
+      ${isDualUse ? titleReplacementMarkup(rule) : ""}
+    </article>
+  `;
+}
+
+function siteGroupMarkup(key, title, rules, open) {
+  const body = rules.length
+    ? `<div class="site-group-list">${rules.map(siteCardMarkup).join("")}</div>`
+    : `<p class="site-group-empty">No ${title.toLowerCase()} yet.</p>`;
+
+  return `
+    <details class="site-group" data-group="${key}" ${open ? "open" : ""}>
+      <summary class="site-group-summary">
+        <span class="site-group-title">${title}</span>
+        <span class="count-badge">${rules.length}</span>
+      </summary>
+      ${body}
+    </details>
+  `;
+}
+
+function render(feedback = {}) {
+  siteCountElement.textContent = settings.blockedSites.length;
+  allowedCountElement.textContent = settings.allowedHosts.length;
+
+  const openGroups = new Set(
+    Array.from(
+      siteListElement.querySelectorAll(".site-group[open]"),
+      (group) => group.dataset.group
+    )
+  );
+  const distractiveSites = settings.blockedSites.filter(
+    (rule) => rule.category === "distraction"
+  );
+  const productiveSites = settings.blockedSites.filter(
+    (rule) => rule.category === "dual-use"
+  );
+  siteListElement.innerHTML = settings.blockedSites.length
+    ? siteGroupMarkup(
+        "distraction",
+        "Distractive sites",
+        distractiveSites,
+        openGroups.has("distraction")
+      ) +
+      siteGroupMarkup(
+        "dual-use",
+        "Productive sites",
+        productiveSites,
+        openGroups.has("dual-use")
+      )
+    : "";
+  allowedListElement.innerHTML = settings.allowedHosts.map((host) => `
+    <li class="allowed-item" data-host="${escapeHtml(host)}">
+      <span>${escapeHtml(host)}</span>
+      <button
+        class="button button-danger button-small"
+        type="button"
+        data-action="request-remove-allowed"
+      >
+        Remove
+      </button>
+      <div class="confirm-remove" data-confirm-remove hidden>
+        <span>Are you sure you want to remove ${escapeHtml(host)}?</span>
+        <button
+          class="button button-secondary button-small"
+          type="button"
+          data-action="cancel-remove"
+        >
+          Cancel
+        </button>
+        <button
+          class="button button-danger button-small"
+          type="button"
+          data-action="confirm-remove-allowed"
+        >
+          Remove
+        </button>
+      </div>
+    </li>
+  `).join("");
+
+  emptySitesElement.hidden = settings.blockedSites.length > 0;
+  emptyAllowedElement.hidden = settings.allowedHosts.length > 0;
+  showFeedback(
+    blockedFeedbackElement,
+    feedback.section === "blocked" ? feedback.notice : null
+  );
+  showFeedback(
+    allowedFeedbackElement,
+    feedback.section === "allowed" ? feedback.notice : null
+  );
+
+  document.querySelectorAll('[data-form="title-replacement"]').forEach(
+    updatePreview
+  );
+}
+
+async function applyResult(modelResult, options = {}) {
+  const changed = modelResult.settings !== settings;
+  if (changed) {
+    settings = await settingsStorage.saveSettings(modelResult.settings);
+  }
+  render({
+    notice: modelResult.notice,
+    section: options.section ?? "blocked"
+  });
+
+  if (changed && options.resetForm) {
+    options.resetForm.reset();
+  }
+}
+
+function formDomain(element) {
+  return element.closest("[data-domain]")?.dataset.domain;
+}
+
+function updatePreview(form) {
+  const output = form.querySelector("[data-preview-output]");
+  const fields = form.elements;
+  if (!fields.pattern.value.trim()) {
+    output.dataset.status = "no-match";
+    output.textContent = "Add title text to replace to enable.";
+    return;
+  }
+
+  const preview = createTitlePreview(fields.sampleTitle.value, {
+    pattern: fields.pattern.value,
+    replaceWith: fields.replaceWith.value,
+    caseInsensitive: fields.caseInsensitive.checked
+  });
+  output.dataset.status = preview.status;
+  output.textContent = preview.message ?? preview.output;
+}
+
+addSiteForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const formData = new FormData(addSiteForm);
+  await applyResult(
+    addBlockedSite(settings, formData.get("site"), formData.get("category")),
+    { resetForm: addSiteForm, section: "blocked" }
+  );
 });
 
-// Load websites and subdomains from storage
-async function loadData() {
-  try {
-    const result = await chrome.storage.sync.get([
-      "interceptWebsites",
-      "validSubdomains",
-      "backendEndpoint",
-    ]);
-    currentWebsites = result.interceptWebsites || DEFAULT_WEBSITES;
-    currentSubdomains = result.validSubdomains || DEFAULT_VALID_SUBDOMAINS;
-    currentBackendEndpoint = result.backendEndpoint || "";
-    renderLists();
-    updateBackendEndpointDisplay();
-  } catch (error) {
-    console.error("Error loading data:", error);
-    currentWebsites = DEFAULT_WEBSITES;
-    currentSubdomains = DEFAULT_VALID_SUBDOMAINS;
-    currentBackendEndpoint = "";
-    renderLists();
-    updateBackendEndpointDisplay();
+addAllowedForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const formData = new FormData(addAllowedForm);
+  await applyResult(
+    addAllowedHost(settings, formData.get("host")),
+    { resetForm: addAllowedForm, section: "allowed" }
+  );
+});
+
+webhookForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const value = webhookUrlElement.value.trim();
+  if (value) {
+    try {
+      const url = new URL(value);
+      if (!["http:", "https:"].includes(url.protocol)) throw new Error();
+    } catch {
+      showFeedback(webhookFeedbackElement, { type: "error", message: "Enter a valid HTTP or HTTPS webhook URL." });
+      return;
+    }
   }
-}
+  settings = await settingsStorage.updateSettings((current) => ({ ...current, webhookUrl: value }));
+  webhookUrlElement.value = settings.webhookUrl;
+  showFeedback(webhookFeedbackElement, { type: "success", message: value ? "Webhook saved. Pending events will sync automatically." : "Webhook disabled." });
+});
 
-// Save data to storage
-async function saveData() {
-  try {
-    await chrome.storage.sync.set({
-      interceptWebsites: currentWebsites,
-      validSubdomains: currentSubdomains,
-      backendEndpoint: currentBackendEndpoint,
-    });
-  } catch (error) {
-    console.error("Error saving data:", error);
+document.addEventListener("click", async (event) => {
+  const action = event.target.closest("[data-action]")?.dataset.action;
+  if (!action) return;
+
+  if (action === "request-remove-site" || action === "request-remove-allowed") {
+    const container = event.target.closest("[data-domain], [data-host]");
+    container.querySelector("[data-confirm-remove]").hidden = false;
+    event.target.hidden = true;
   }
-}
-
-// Render both lists
-function renderLists() {
-  renderWebsiteList();
-  renderSubdomainList();
-}
-
-// Render the website list
-function renderWebsiteList() {
-  websiteList.innerHTML = "";
-
-  if (currentWebsites.length === 0) {
-    websiteList.innerHTML = `
-      <div class="empty-state">
-        <p>No websites to intercept</p>
-      </div>
-    `;
-    return;
+  if (action === "cancel-remove") {
+    const container = event.target.closest("[data-domain], [data-host]");
+    container.querySelector("[data-confirm-remove]").hidden = true;
+    container.querySelector('[data-action^="request-remove"]').hidden = false;
   }
-
-  currentWebsites.forEach((website, index) => {
-    const listItem = document.createElement("li");
-    listItem.className = "website-item";
-    listItem.innerHTML = `
-      <span>${website}</span>
-      <button class="remove-btn" data-type="website" data-index="${index}">Remove</button>
-    `;
-    websiteList.appendChild(listItem);
-  });
-}
-
-// Render the subdomain list
-function renderSubdomainList() {
-  subdomainList.innerHTML = "";
-
-  if (currentSubdomains.length === 0) {
-    subdomainList.innerHTML = `
-      <div class="empty-state">
-        <p>No valid subdomains</p>
-      </div>
-    `;
-    return;
-  }
-
-  currentSubdomains.forEach((subdomain, index) => {
-    const listItem = document.createElement("li");
-    listItem.className = "website-item";
-    listItem.innerHTML = `
-      <span>${subdomain}</span>
-      <button class="remove-btn" data-type="subdomain" data-index="${index}">Remove</button>
-    `;
-    subdomainList.appendChild(listItem);
-  });
-}
-
-// Add new website
-function addWebsite() {
-  const website = newWebsiteInput.value.trim().toLowerCase();
-
-  if (!website) {
-    return;
-  }
-
-  // Remove protocol and www if present
-  const cleanWebsite = website
-    .replace(/^https?:\/\//, "")
-    .replace(/^www\./, "")
-    .replace(/\/.*$/, ""); // Remove path
-
-  // Validate format
-  if (!cleanWebsite.includes(".")) {
-    alert("Please enter a valid website (e.g., example.com)");
-    return;
-  }
-
-  // Check if already exists
-  if (currentWebsites.includes(cleanWebsite)) {
-    alert("This website is already in the list");
-    return;
-  }
-
-  // Add to list
-  currentWebsites.push(cleanWebsite);
-  saveData();
-  renderWebsiteList();
-  newWebsiteInput.value = "";
-}
-
-// Add new subdomain
-function addSubdomain() {
-  const subdomain = newSubdomainInput.value.trim().toLowerCase();
-
-  if (!subdomain) {
-    return;
-  }
-
-  // Remove protocol and www if present
-  const cleanSubdomain = subdomain
-    .replace(/^https?:\/\//, "")
-    .replace(/^www\./, "")
-    .replace(/\/.*$/, ""); // Remove path
-
-  // Validate format (should have at least one dot for subdomain)
-  if (!cleanSubdomain.includes(".") || cleanSubdomain.split(".").length < 2) {
-    alert("Please enter a valid subdomain (e.g., music.youtube.com)");
-    return;
-  }
-
-  // Check if already exists
-  if (currentSubdomains.includes(cleanSubdomain)) {
-    alert("This subdomain is already in the list");
-    return;
-  }
-
-  // Add to list
-  currentSubdomains.push(cleanSubdomain);
-  saveData();
-  renderSubdomainList();
-  newSubdomainInput.value = "";
-}
-
-// Set backend endpoint
-function setBackendEndpoint() {
-  const endpoint = backendEndpointInput.value.trim();
-
-  if (!endpoint) {
-    alert("Please enter a backend endpoint URL");
-    return;
-  }
-
-  // Validate URL format
-  try {
-    new URL(endpoint);
-  } catch (error) {
-    alert(
-      "Please enter a valid URL (e.g., https://api.rainwall.com/v1/intercept)"
+  if (action === "confirm-remove-site") {
+    await applyResult(
+      removeBlockedSite(settings, formDomain(event.target)),
+      { section: "blocked" }
     );
-    return;
   }
-
-  // Save endpoint
-  currentBackendEndpoint = endpoint;
-  saveData();
-  updateBackendEndpointDisplay();
-  backendEndpointInput.value = "";
-}
-
-// Update backend endpoint display
-function updateBackendEndpointDisplay() {
-  if (currentBackendEndpoint) {
-    backendEndpointInput.placeholder = `Current: ${currentBackendEndpoint}`;
-  } else {
-    backendEndpointInput.placeholder =
-      "Enter backend endpoint (e.g., https://api.rainwall.com/v1/intercept)";
+  if (action === "confirm-remove-allowed") {
+    const host = event.target.closest("[data-host]")?.dataset.host;
+    await applyResult(removeAllowedHost(settings, host), {
+      section: "allowed"
+    });
   }
-}
+});
 
-// Remove item (website or subdomain)
-function removeItem(type, index) {
-  if (type === "website") {
-    currentWebsites.splice(index, 1);
-    renderWebsiteList();
-  } else if (type === "subdomain") {
-    currentSubdomains.splice(index, 1);
-    renderSubdomainList();
+document.addEventListener("change", async (event) => {
+  const action = event.target.dataset.action;
+  const domain = formDomain(event.target);
+
+  if (action === "category") {
+    await applyResult(
+      changeBlockedSiteCategory(settings, domain, event.target.value),
+      { section: "blocked" }
+    );
   }
-  saveData();
-}
-
-// Reset to defaults
-async function resetToDefaults() {
   if (
-    confirm("Reset to default lists? This will replace your current lists.")
+    event.target.name === "pattern" ||
+    event.target.name === "replaceWith" ||
+    event.target.name === "caseInsensitive"
   ) {
-    currentWebsites = [...DEFAULT_WEBSITES];
-    currentSubdomains = [...DEFAULT_VALID_SUBDOMAINS];
-    await saveData();
-    renderLists();
+    updatePreview(event.target.closest('[data-form="title-replacement"]'));
   }
-}
+});
 
-// Clear all
-async function clearAll() {
-  if (confirm("Remove all websites and subdomains from the lists?")) {
-    currentWebsites = [];
-    currentSubdomains = [];
-    await saveData();
-    renderLists();
+document.addEventListener("input", (event) => {
+  if (
+    event.target.dataset.action === "preview-input" ||
+    event.target.name === "pattern" ||
+    event.target.name === "replaceWith"
+  ) {
+    updatePreview(event.target.closest('[data-form="title-replacement"]'));
   }
-}
+});
 
-// Setup event listeners
-function setupEventListeners() {
-  addWebsiteBtn.addEventListener("click", addWebsite);
-  addSubdomainBtn.addEventListener("click", addSubdomain);
-  addBackendEndpointBtn.addEventListener("click", setBackendEndpoint);
+document.addEventListener("submit", async (event) => {
+  const form = event.target;
+  const formType = form.dataset.form;
+  if (!formType) return;
 
-  newWebsiteInput.addEventListener("keypress", (e) => {
-    if (e.key === "Enter") {
-      addWebsite();
-    }
-  });
+  event.preventDefault();
+  const domain = formDomain(form);
 
-  newSubdomainInput.addEventListener("keypress", (e) => {
-    if (e.key === "Enter") {
-      addSubdomain();
-    }
-  });
+  if (formType === "title-replacement") {
+    const pattern = form.elements.pattern.value;
+    const replacement = pattern.trim()
+      ? {
+          pattern,
+          replaceWith: form.elements.replaceWith.value,
+          caseInsensitive: form.elements.caseInsensitive.checked
+        }
+      : null;
+    await applyResult(setTitleReplacement(settings, domain, replacement));
+  }
+});
 
-  backendEndpointInput.addEventListener("keypress", (e) => {
-    if (e.key === "Enter") {
-      setBackendEndpoint();
-    }
-  });
-
-  // Handle remove button clicks for both lists
-  document.addEventListener("click", (e) => {
-    if (e.target.classList.contains("remove-btn")) {
-      const type = e.target.dataset.type;
-      const index = parseInt(e.target.dataset.index);
-      removeItem(type, index);
-    }
-  });
-
-  resetDefaultsBtn.addEventListener("click", resetToDefaults);
-  clearAllBtn.addEventListener("click", clearAll);
-}
+render();
+await renderTodaySummary();

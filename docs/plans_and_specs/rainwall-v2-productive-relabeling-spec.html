@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RainWall v2 - Productive Relabeling Spec</title>
+<style>
+  :root {
+    --bg: #faf3ea;
+    --panel: #fffaf3;
+    --panel-2: #f5ead9;
+    --border: #e7d6c0;
+    --text: #4a3b2e;
+    --muted: #97836d;
+    --accent: #c9783c;
+    --accent-soft: #f6e3d2;
+    --danger: #c75c4e;
+    --warn: #d99a3c;
+    --ok: #5f8f73;
+    --radius: 14px;
+    --maxw: 880px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #fcefdc 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    padding: 48px 20px 110px;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; }
+  header.hero { text-align: center; margin-bottom: 38px; }
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9c7a2e;
+    background: #f3e8cf;
+    border: 1px solid #d9c28a;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 2.35rem;
+    margin: 0 0 10px;
+    letter-spacing: -0.02em;
+    background: linear-gradient(120deg, #c9783c, #b0563e 70%, #9c7a2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header.hero p { color: var(--muted); max-width: 650px; margin: 0 auto; font-size: 1rem; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 30px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    font-size: 0.78rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #dfb991;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    flex: none;
+  }
+  h3 { font-size: 1rem; margin: 20px 0 8px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); margin-top: 0; }
+  ul, ol { margin: 8px 0 12px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  code {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.88em;
+    color: #5f4633;
+  }
+  pre {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.86rem;
+    color: #5f4633;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .note {
+    background: var(--panel-2);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .change-log {
+    background: #fff7dc;
+    border-left: 4px solid var(--warn);
+  }
+  .changed {
+    background: rgba(217,154,60,0.22);
+    border-bottom: 1px solid rgba(217,154,60,0.5);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  .added {
+    background: rgba(95,143,115,0.22);
+    border-bottom: 1px solid rgba(95,143,115,0.5);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  [contenteditable="true"] {
+    outline: 2px dashed var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+  }
+  mark.user-hl { background: rgba(201,120,60,0.22); border-radius: 3px; padding: 0 1px; }
+  #edit-toolbar {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 10001;
+    display: flex;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 0 10px 30px rgba(120,80,40,0.22);
+  }
+  #edit-toolbar.empty { display: none; }
+  #save-status { color: var(--muted); font-size: 0.82rem; align-self: center; }
+  #general-comment-btn, #comment-btn {
+    background: var(--accent);
+    color: #fffaf3;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(120,80,40,0.28);
+  }
+  #general-comment-btn {
+    position: fixed;
+    bottom: 22px;
+    left: 22px;
+    z-index: 10001;
+  }
+  #comment-btn {
+    position: absolute;
+    z-index: 9999;
+    display: none;
+  }
+  #comment-pop {
+    position: absolute;
+    z-index: 10000;
+    display: none;
+    width: 320px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 14px 40px rgba(120,80,40,0.28);
+  }
+  #comment-pop .quoted {
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding: 4px 0 4px 10px;
+    margin-bottom: 10px;
+    max-height: 70px;
+    overflow-y: auto;
+    font-style: italic;
+  }
+  #comment-pop textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+    font: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 70px;
+  }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #fffaf3; border-color: transparent; font-weight: 600; }
+  #user-comments .empty { color: var(--muted); font-style: italic; }
+  .comment-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .comment-item .ref {
+    font-size: 0.82rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+  .comment-item .ref.general {
+    font-style: normal;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.7rem;
+    color: var(--accent);
+  }
+  .comment-item .body { white-space: pre-wrap; }
+  .comment-item .meta { font-size: 0.72rem; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .comment-item .del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">Milestone 0 Spec</span>
+    <h1>Productive Relabeling</h1>
+    <p>Minimal technical contract for rewriting tab titles during active productive sessions on RainWall sites configured for productive access.</p>
+    <p style="font-size:0.85rem; margin-top:14px;">Double-click text to edit. Select text to comment. Serve with <code>python serve.py</code> from this folder for autosave.</p>
+    <p style="font-size:0.85rem; margin-top:8px;"><span class="changed">Yellow highlight marks changed text.</span> <span class="added">Green highlight marks additions.</span></p>
+  </header>
+
+  <section>
+    <h2><span class="num">1</span> Scope</h2>
+    <p class="lead">Productive relabeling makes productive sessions visible to time-tracking tools by changing the browser tab title only.</p>
+    <ul>
+      <li>Runs only for active <code>mode: "productive"</code> sessions created from <code>category: "dual-use"</code> site rules.</li>
+      <li>Applies to every current or future tab whose host matches the productive session domain.</li>
+      <li>Subdomains are affected by the parent domain rule; there is no separate title replacement rule per subdomain in v2.</li>
+      <li>Does not run for distraction sessions, unblocked sites, allowed-host exceptions, or expired productive sessions.</li>
+      <li>Does not rewrite the visible URL, origin, path, history state, page contents, or page metadata other than <code>document.title</code>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> Stored Data</h2>
+    <p class="lead">Title replacement configuration comes from the matched dual-use site rule stored in <code>chrome.storage.sync</code>.</p>
+<pre>{
+  blockedSites: [
+    {
+      domain: "youtube.com",
+      category: "dual-use",
+      enabled: true,
+      trackerLabel: "productive-youtube",
+      titleReplacement: null
+    }
+  ]
+}
+
+// After advanced configuration:
+{
+  blockedSites: [
+    {
+      domain: "youtube.com",
+      category: "dual-use",
+      enabled: true,
+      trackerLabel: "productive-youtube",
+      titleReplacement: {
+        pattern: ".+",
+        replaceWith: "Rainwall - yb",
+        flags: "gi"
+      }
+    }
+  ]
+}</pre>
+    <ul>
+      <li><code>trackerLabel</code> is still the default productive identity for the site, for example <code>productive-youtube</code>.</li>
+      <li><code>titleReplacement</code> is disabled by default and may be <code>null</code> or omitted until the user configures it.</li>
+      <li>When <code>titleReplacement</code> is not configured, productive sessions leave normal page titles unchanged.</li>
+      <li><code>titleReplacement</code> stores one regex replacement rule per domain once configured.</li>
+      <li><code>pattern</code> is compiled as a JavaScript <code>RegExp</code> and applied to the title.</li>
+      <li><code>flags</code> controls regex behavior. JavaScript regex is case-sensitive by default, but RainWall defaults this rule to case-insensitive by storing <code>i</code>.</li>
+      <li>RainWall stores <code>g</code> for productive title replacement so every match is replaced.</li>
+      <li>Replacement text supports JavaScript replacement groups such as <code>$1</code> by default.</li>
+      <li>Replacement text must be trimmed, non-empty, at most 50 characters, and contain no newlines.</li>
+    </ul>
+    <h3>Advanced Configuration UI</h3>
+    <ul>
+      <li>When adding or editing a dual-use site, the popup shows an <code>Advanced configuration</code> disclosure control.</li>
+      <li>The replacement menu is hidden until the user opens that disclosure.</li>
+      <li>Inside the menu, the user can edit one <code>Title text to replace</code> field, one <code>replace with</code> value, and a case-insensitive toggle that is enabled by default.</li>
+      <li>Place an information icon next to <code>Title text to replace</code>; its help text says regex is supported.</li>
+      <li>The popup must validate that the regex compiles before saving the site rule.</li>
+      <li>The popup must validate replacement text length and reject replacement text containing newlines.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> Activation</h2>
+    <p class="lead">The background service worker is the source of truth for whether a tab should be relabeled.</p>
+<pre>START_SESSION(productive) -&gt; SESSION_UPDATED
+CHECK_ACCESS -&gt; allow + productive session
+SESSION_EXPIRED -&gt; set expired title</pre>
+    <ul>
+      <li>When a productive session starts, the background immediately notifies all currently open matching tabs with the session domain and any configured title replacement rule.</li>
+      <li>When a matching tab loads during an active productive session, its content script receives the session through <code>CHECK_ACCESS</code>. If a replacement rule exists, it applies the rule; otherwise it leaves the normal title alone.</li>
+      <li>When a productive session expires, matching content scripts switch the title to <code>RainWall - Expired session</code>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> Title Replacement</h2>
+    <p class="lead">Relabeling applies the site's regex replacement rule to the page title.</p>
+<pre>Base title:        video title - youtube
+Pattern:           youtube
+Replace with:      productive-youtube
+Flags:             gi
+Productive title:  video title - productive-youtube
+
+Base title:        video title - youtube
+Pattern:           .+
+Replace with:      Rainwall - yb
+Flags:             gi
+Productive title:  Rainwall - yb</pre>
+    <ul>
+      <li>The content script computes <code>document.title.replace(new RegExp(pattern, flags), replaceWith)</code>.</li>
+      <li>If the regex does not match the current title, RainWall leaves the title unchanged.</li>
+      <li>Because replacement text uses JavaScript replacement semantics, capture groups like <code>$1</code> work by default.</li>
+      <li>If no replacement rule is configured, the content script does not attach the title replacement observer for active productive sessions.</li>
+      <li>If the site later changes the base title, the content script reapplies the replacement rule to the new base title.</li>
+      <li>If the base title is empty and the regex does not match it, RainWall leaves the title empty.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> SPA Observer</h2>
+    <p class="lead">Single Page Applications can update <code>&lt;title&gt;</code> after the initial page load, so replacement rules must be enforced after title mutations.</p>
+    <ul>
+      <li>Use a <code>MutationObserver</code> on the document's <code>&lt;title&gt;</code> element only when a replacement rule is configured.</li>
+      <li>If the title element does not exist yet, create it or wait until it appears, then attach the observer.</li>
+      <li>When the observed title changes, remove RainWall's previous productive rewrite if needed, then apply the current replacement rule to the new base title.</li>
+      <li>Guard against observer loops by ignoring no-op writes and by tracking whether the script is currently writing the title.</li>
+      <li>If title replacement settings change during an active session, the next session update should replace the old rewrite with the new rewrite.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span> Stop Behavior</h2>
+    <p class="lead">Relabeling changes state when the productive session expires or is renewed.</p>
+    <ul>
+      <li>On productive expiry, the content script sets <code>document.title</code> to <code>RainWall - Expired session</code> and keeps that title while the tab remains softblocked.</li>
+      <li>The expired title remains until the session is renewed or the tab is closed.</li>
+      <li>If the user renews the session, the content script resumes productive replacement behavior using the current page title as the new base title if needed.</li>
+      <li>If the user closes the tab from the softblock, no title restoration is required.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span> Implementation Notes</h2>
+    <ul>
+      <li>Keep relabeling in <code>content/content.js</code>; the background only decides session state and sends updates.</li>
+      <li>Use the same domain matching result that granted productive access; do not independently guess from the title or URL text.</li>
+      <li>Store runtime relabeling state in memory per content script: active session ID, compiled regex, replace-with text, last base title, last rewritten title, observer, write guard, and expired-title state.</li>
+      <li>Invalid regex patterns are popup validation errors, not runtime content-script errors.</li>
+      <li><mark class="user-hl">Regex support is moderate implementation difficulty: the replacement itself is small, but validation, escaping expectations, and avoiding confusing user input need careful UI copy.</mark></li>
+      <li>Use browser-ready ES2020 code. No bundler or Node-only globals.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">8</span> Non-goals</h2>
+    <ul>
+      <li>No fake productive domain in the URL.</li>
+      <li>No <code>history.replaceState</code> URL rewrite.</li>
+      <li>No relabeling for distraction sessions.</li>
+      <li>No analytics classification beyond the title text made visible to external trackers.</li>
+      <li>No visible non-advanced popup controls for title replacement rules.</li>
+      <li>No multiple title replacement rules per domain in v2.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">9</span> <span class="changed">Replacement Preview</span></h2>
+    <p class="lead"><span class="changed">The advanced configuration UI includes a live preview so the user can test the title replacement rule before saving.</span></p>
+    <ul>
+      <li><span class="added">The preview uses an editable sample title field.</span></li>
+      <li><span class="added">The sample title defaults to <code>Test preview title - Rainwall</code> so the user can experiment before saving.</span></li>
+      <li><span class="added">When the regex is valid and matches, the preview shows the transformed title.</span></li>
+      <li><span class="added">When the regex is valid but does not match, the preview shows <code>No match: title will stay unchanged</code>.</span></li>
+      <li><span class="added">When the regex is invalid, the preview shows the regex validation error.</span></li>
+    </ul>
+  </section>
+
+  <section class="change-log">
+    <h2><span class="num">10</span> Revision Notes</h2>
+    <p class="lead">Round 0 is the initial draft created from the v2 plan. Current highlights show only Round 5 changes.</p>
+    <ul>
+      <li><strong>Round 0:</strong> Defined scope, tracker label storage, activation, title format, SPA observation, stop behavior, implementation notes, and non-goals.</li>
+      <li><strong>Round 1:</strong> Changed the mechanism from title prefixing to per-site title keyword replacement, added the advanced configuration disclosure/menu, resolved ASCII separator, made existing matching tabs relabel immediately, and changed expired productive sessions to show <code>RainWall - Expired session</code> until renewal or tab close.</li>
+      <li><strong>Round 2:</strong> Changed title replacement to one regex rule per domain, made subdomains inherit the domain rule, stored regex flags, specified case-insensitive matching through the <code>i</code> flag, left titles unchanged on no match, applied all regex matches with <code>g</code>, and documented regex validation/difficulty.</li>
+      <li><strong>Round 3:</strong> Kept case-insensitive matching enabled by default, renamed the pattern field to <code>Title text to replace</code> with an information icon that explains regex support, enabled capture-group replacement by default, and added replacement text validation: no newlines and at most 50 characters.</li>
+      <li><strong>Round 4:</strong> Made title replacement disabled until configured, left normal titles unchanged when no replacement rule exists, and clarified that a replacement preview means showing before/after title text in the advanced UI.</li>
+      <li><strong>Round 5:</strong> <span class="added">Resolved the preview behavior: the advanced UI includes a live preview with editable default sample title <code>Test preview title - Rainwall</code>, showing transformed output, no-match state, or regex validation errors.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">11</span> Status</h2>
+    <p class="lead"><span class="changed">Round 5 draft for collaborative review.</span></p>
+  </section>
+
+  <section id="user-comments">
+    <h2><span class="num">*</span> User Comments <span id="comment-count">1</span></h2>
+    <div class="empty" id="comments-empty" style="display: none;">No comments yet.</div>
+    <div id="comments-list"><div class="comment-item"><div class="ref">"Regex support is moderate implementation difficulty: the replacement itself is small, but validation, escaping expectations, and avoiding confusing user input need careful UI copy."</div><div class="body">Remember it will replace only a sentence (the title). Let's also put a limit so that the replacement can't have newlines and must be at most 50 characters.</div><div class="meta"><span class="time" data-time="2026-06-12T00:00:19.843Z">6/11/2026, 9:00:19 PM</span><button class="del">Delete</button></div></div></div>
+  </section>
+</div>
+
+<div id="edit-toolbar" class="empty"><span id="save-status"></span></div>
+<button id="general-comment-btn" title="Add a general comment">Add comment</button>
+<button id="comment-btn" style="top: 1293.44px; left: 345.047px; display: none;">Comment</button>
+<div id="comment-pop" style="top: 3683.19px; left: 178px; display: none;">
+  <div class="quoted" id="comment-quoted">"Regex support is moderate implementation difficulty: the replacement itself is small, but validation, escaping expectations, and avoiding confusing user input need careful UI copy."</div>
+  <textarea id="comment-input" placeholder="Write your comment..."></textarea>
+  <div class="row">
+    <button class="btn" id="comment-cancel">Cancel</button>
+    <button class="btn primary" id="comment-save">Add comment</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const btn = document.getElementById('comment-btn');
+  const pop = document.getElementById('comment-pop');
+  const quoted = document.getElementById('comment-quoted');
+  const input = document.getElementById('comment-input');
+  const list = document.getElementById('comments-list');
+  const empty = document.getElementById('comments-empty');
+  const count = document.getElementById('comment-count');
+  let savedRange = null;
+  let savedText = '';
+
+  function insideCommentUI(node) {
+    return pop.contains(node) || btn.contains(node) ||
+      document.getElementById('general-comment-btn').contains(node) ||
+      document.getElementById('user-comments').contains(node);
+  }
+
+  document.addEventListener('mouseup', function (e) {
+    if (insideCommentUI(e.target)) return;
+    setTimeout(function () {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) { btn.style.display = 'none'; return; }
+      const text = sel.toString().trim();
+      if (!text) { btn.style.display = 'none'; return; }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      savedRange = range.cloneRange();
+      savedText = text;
+      btn.style.top = (window.scrollY + rect.top - 42) + 'px';
+      btn.style.left = (window.scrollX + rect.left + rect.width / 2 - 45) + 'px';
+      btn.style.display = 'block';
+    }, 0);
+  });
+
+  btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  btn.addEventListener('click', function () {
+    const rect = savedRange.getBoundingClientRect();
+    pop.style.top = (window.scrollY + rect.bottom + 8) + 'px';
+    pop.style.left = Math.max(10, Math.min(window.scrollX + rect.left, window.scrollX + document.documentElement.clientWidth - 340)) + 'px';
+    quoted.textContent = '"' + savedText + '"';
+    pop.style.display = 'block';
+    btn.style.display = 'none';
+    input.focus();
+  });
+
+  document.getElementById('general-comment-btn').addEventListener('click', function () {
+    savedRange = null;
+    savedText = '';
+    quoted.textContent = 'General comment';
+    pop.style.left = (window.scrollX + 22) + 'px';
+    pop.style.top = (window.scrollY + Math.max(60, document.documentElement.clientHeight - 280)) + 'px';
+    pop.style.display = 'block';
+    btn.style.display = 'none';
+    input.focus();
+  });
+
+  document.getElementById('comment-cancel').addEventListener('click', function () {
+    pop.style.display = 'none';
+    input.value = '';
+  });
+
+  document.getElementById('comment-save').addEventListener('click', function () {
+    const body = input.value.trim();
+    if (!body) { input.focus(); return; }
+    try {
+      if (savedRange) {
+        const mark = document.createElement('mark');
+        mark.className = 'user-hl';
+        savedRange.surroundContents(mark);
+      }
+    } catch (err) {}
+    addComment(savedText, body, new Date().toISOString());
+    refreshComments();
+    pop.style.display = 'none';
+    input.value = '';
+    window.getSelection().removeAllRanges();
+    savedRange = null;
+  });
+
+  function addComment(ref, body, iso) {
+    const item = document.createElement('div');
+    item.className = 'comment-item';
+    const refEl = document.createElement('div');
+    refEl.className = ref ? 'ref' : 'ref general';
+    refEl.textContent = ref ? '"' + ref + '"' : 'General comment';
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'body';
+    bodyEl.textContent = body;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const time = document.createElement('span');
+    time.className = 'time';
+    time.setAttribute('data-time', iso);
+    time.textContent = new Date(iso).toLocaleString();
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = 'Delete';
+    meta.appendChild(time);
+    meta.appendChild(del);
+    item.appendChild(refEl);
+    item.appendChild(bodyEl);
+    item.appendChild(meta);
+    list.appendChild(item);
+  }
+
+  list.addEventListener('click', function (e) {
+    if (e.target && e.target.classList.contains('del')) {
+      e.target.closest('.comment-item').remove();
+      refreshComments();
+    }
+  });
+
+  function refreshComments() {
+    const n = list.querySelectorAll('.comment-item').length;
+    count.textContent = String(n);
+    empty.style.display = n === 0 ? 'block' : 'none';
+    if (typeof window.__scheduleAutosave === 'function') window.__scheduleAutosave();
+  }
+  refreshComments();
+})();
+</script>
+
+<script>
+(function () {
+  const EXCLUDE = ['SCRIPT', 'STYLE', 'BUTTON', 'TEXTAREA', 'INPUT'];
+  document.addEventListener('dblclick', function (e) {
+    const el = e.target;
+    if (!el || EXCLUDE.includes(el.tagName)) return;
+    if (el.closest('#edit-toolbar, #comment-pop, #comment-btn, #general-comment-btn, #user-comments')) return;
+    if (el.isContentEditable) return;
+    el.setAttribute('contenteditable', 'true');
+    el.focus();
+    function finish() {
+      el.removeAttribute('contenteditable');
+      el.removeEventListener('blur', finish);
+      el.removeEventListener('keydown', onKey);
+      if (typeof window.__scheduleAutosave === 'function') window.__scheduleAutosave();
+    }
+    function onKey(ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); el.blur(); }
+      if (ev.key === 'Enter' && !ev.shiftKey && !/^(P|LI|TD|TH|PRE|DIV)$/.test(el.tagName)) {
+        ev.preventDefault();
+        el.blur();
+      }
+    }
+    el.addEventListener('blur', finish);
+    el.addEventListener('keydown', onKey);
+  });
+
+  function currentHtml() {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll('[contenteditable]').forEach(function (n) {
+      n.removeAttribute('contenteditable');
+    });
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+  }
+
+  const toolbar = document.getElementById('edit-toolbar');
+  const status = document.getElementById('save-status');
+  const canAutosave = location.protocol === 'http:' || location.protocol === 'https:';
+  const fileName = decodeURIComponent(location.pathname.split('/').pop()) || 'rainwall-v2-productive-relabeling-spec.html';
+  let saveTimer = null;
+  let saving = false;
+  let pending = false;
+
+  function setStatus(msg, color) {
+    status.textContent = msg;
+    status.style.color = color || 'var(--muted)';
+    toolbar.classList.toggle('empty', !msg);
+  }
+  if (!canAutosave) setStatus('Not autosaving: open this page through serve.py.', 'var(--danger)');
+
+  async function writeToServer() {
+    const res = await fetch('/save/' + encodeURIComponent(fileName), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/html' },
+      body: currentHtml()
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  }
+
+  async function doSave() {
+    if (!canAutosave) return;
+    if (saving) { pending = true; return; }
+    saving = true;
+    try {
+      await writeToServer();
+      setStatus('');
+    } catch (err) {
+      setStatus('Save failed. Is serve.py running?', 'var(--danger)');
+    } finally {
+      saving = false;
+      if (pending) { pending = false; doSave(); }
+    }
+  }
+
+  window.__scheduleAutosave = function () {
+    if (!canAutosave) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(doSave, 800);
+  };
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'comment-input') return;
+    window.__scheduleAutosave();
+  });
+})();
+</script>
+
+
+<div id="codex-browser-sidebar-comments-root" style="position: fixed; inset: 0px; pointer-events: none; z-index: 2147483647;"></div>
+</body></html>

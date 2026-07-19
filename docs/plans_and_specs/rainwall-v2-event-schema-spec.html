@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RainWall v2 - Event Schema Spec</title>
+<style>
+  :root {
+    --bg: #faf3ea;
+    --panel: #fffaf3;
+    --panel-2: #f5ead9;
+    --border: #e7d6c0;
+    --text: #4a3b2e;
+    --muted: #97836d;
+    --accent: #c9783c;
+    --accent-soft: #f6e3d2;
+    --danger: #c75c4e;
+    --warn: #d99a3c;
+    --ok: #5f8f73;
+    --radius: 14px;
+    --maxw: 880px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #fcefdc 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    padding: 48px 20px 110px;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; }
+  header.hero { text-align: center; margin-bottom: 38px; }
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9c7a2e;
+    background: #f3e8cf;
+    border: 1px solid #d9c28a;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 2.35rem;
+    margin: 0 0 10px;
+    background: linear-gradient(120deg, #c9783c, #b0563e 70%, #9c7a2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header.hero p { color: var(--muted); max-width: 650px; margin: 0 auto; font-size: 1rem; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 30px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    font-size: 0.78rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #dfb991;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    flex: none;
+  }
+  h3 { font-size: 1rem; margin: 20px 0 8px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); margin-top: 0; }
+  ul { margin: 8px 0 12px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  code {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.88em;
+    color: #5f4633;
+  }
+  pre {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.86rem;
+    color: #5f4633;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .note {
+    background: var(--panel-2);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  [contenteditable="true"] {
+    outline: 2px dashed var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+  }
+  #edit-toolbar {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 10001;
+    display: flex;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 0 10px 30px rgba(120,80,40,0.22);
+  }
+  #edit-toolbar.empty { display: none; }
+  #save-status { color: var(--muted); font-size: 0.82rem; align-self: center; }
+  #general-comment-btn, #comment-btn {
+    background: var(--accent);
+    color: #fffaf3;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(120,80,40,0.28);
+  }
+  #general-comment-btn {
+    position: fixed;
+    bottom: 22px;
+    left: 22px;
+    z-index: 10001;
+  }
+  #comment-btn {
+    position: absolute;
+    z-index: 9999;
+    display: none;
+  }
+  #comment-pop {
+    position: absolute;
+    z-index: 10000;
+    display: none;
+    width: 320px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 14px 40px rgba(120,80,40,0.28);
+  }
+  #comment-pop .quoted {
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding: 4px 0 4px 10px;
+    margin-bottom: 10px;
+    max-height: 70px;
+    overflow-y: auto;
+    font-style: italic;
+  }
+  #comment-pop textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+    font: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 70px;
+  }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #fffaf3; border-color: transparent; font-weight: 600; }
+  #user-comments .empty { color: var(--muted); font-style: italic; }
+  .comment-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .comment-item .ref {
+    font-size: 0.82rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+  .comment-item .ref.general {
+    font-style: normal;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.7rem;
+    color: var(--accent);
+  }
+  .comment-item .body { white-space: pre-wrap; }
+  .comment-item .meta { font-size: 0.72rem; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .comment-item .del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">Milestone 0 Spec</span>
+    <h1>Event Schema</h1>
+    <p>Minimal technical contract for RainWall v2 local event records and webhook payloads.</p>
+    <p style="font-size:0.85rem; margin-top:14px;">Double-click text to edit. Select text to comment. Serve with <code>python serve.py</code> from this folder for autosave.</p>
+  </header>
+
+  <section>
+    <h2><span class="num">1</span> Scope</h2>
+    <p class="lead">The event layer records user choices and session transitions before webhook sync exists.</p>
+    <ul>
+      <li>Defines canonical event types, payload fields, local identity, and retry state.</li>
+      <li>Applies to craving capture, session start, productive extension, early session ending, session expiry, progress logging, and extension-driven close actions.</li>
+      <li>Does not define the retention policy, n8n workflow internals, popup summary calculations, or visual overlay copy.</li>
+      <li>Every event is written to <code>chrome.storage.local</code> before any webhook attempt.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> Event Types</h2>
+    <table>
+      <tbody><tr><th>eventType</th><th>Required when</th></tr>
+      <tr><td><code>craving_logged</code></td><td>The user logs an urge and leaves, or the user starts a distraction session.</td></tr>
+      <tr><td><code>productive_session_logged</code></td><td>The user starts a productive session from the productive entry path.</td></tr>
+      <tr><td><code>session_started</code></td><td>The user completes either the productive entry flow or the distraction RAIN flow.</td></tr>
+      <tr><td><code>session_extended</code></td><td>The user grants more time from the productive expiry panel.</td></tr>
+      <tr><td><code>session_ended</code></td><td>A background-owned session ends before its timer reaches zero for a recorded lifecycle reason.</td></tr>
+      <tr><td><code>session_expired</code></td><td>A background-owned session timer reaches zero.</td></tr>
+      <tr><td><code>productive_progress_logged</code></td><td>The user records progress from the productive expiry panel.</td></tr>
+      <tr><td><code>tab_closed</code></td><td>The extension completes one close action for distraction expiry or productive close-all handling.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> Payload Shape</h2>
+    <p class="lead">The same object is stored locally and POSTed to the configured webhook.</p>
+<pre>{
+  schemaVersion: 1,
+  eventId: "550e8400-e29b-41d4-a716-446655440000",
+  eventType: "session_started",
+  logType: "productive",
+  timestamp: 1790592000000,
+  source: "rainwall-extension",
+  site: {
+    hostname: "www.youtube.com",
+    normalizedDomain: "youtube.com",
+    category: "dual-use"
+  },
+  session: {
+    id: "7bb1f0fe-5ad3-46df-a8c5-0423f6a86165",
+    mode: "productive",
+    scope: "domain",
+    durationMinutes: 30,
+    startedAt: 1790592000000,
+    endedAt: null,
+    endReason: null
+  },
+  reflection: {
+    logNote: null,
+    bodySensation: [],
+    bodyLocation: [],
+    emotion: [],   // array of { primary, specific } objects
+    nurtureIntention: null,
+    triggerChecklist: {     // fixed object, one field per Investigate prompt
+      cue: null,
+      precedingActivity: null,
+      emotionalContext: null,
+      unmetNeed: null,
+      story: null
+    },
+    progress: null
+  },
+  tab: {
+    closeActionId: null,
+    closedTabs: []
+  }
+}</pre>
+    <ul>
+      <li><code>eventId</code> is generated with <code>crypto.randomUUID()</code> and is stable across retries.</li>
+      <li><code>logType</code> mirrors <code>session.mode</code> at the payload root for backend routing. Sessionless log-and-leave events use <code>distraction</code>, so valid event payloads always provide a routing value.</li>
+      <li><code>timestamp</code>, <code>startedAt</code>, and <code>endedAt</code> are Unix epoch milliseconds.</li>
+      <li>Optional objects and fields are always included. Unavailable values are represented as <code>null</code> or an empty array, rather than omitted.</li>
+      <li><code>reflection.bodySensation</code> is a flat array of zero or more sensation keys such as <code>tightness</code>, <code>warmth</code>, or <code>tingling</code>. <code>reflection.bodyLocation</code> separately stores the selected body-part keys. An empty array means nothing was selected.</li>
+      <li><code>reflection.emotion</code> is an array of zero or more <code>{ primary, specific }</code> objects from the RAIN Recognize two-phase picker. <code>primary</code> is a broad-feeling key; <code>specific</code> is a finer-grained key or <code>null</code> when the user picked only the broad feeling. The same <code>primary</code> repeats once per chosen specific, for example <code>[{ primary: "anxious", specific: "overwhelmed" }, { primary: "anxious", specific: "tense" }]</code>.</li>
+      <li><code>reflection.triggerChecklist</code> is a fixed object with one field per RAIN Investigate prompt: <code>cue</code>, <code>precedingActivity</code>, <code>emotionalContext</code>, <code>unmetNeed</code>, and <code>story</code>. Each value is the user's free text, or <code>null</code> when the prompt is left unanswered. The fields are stable so the n8n workflow can treat them as fixed columns. This is only the storage shape — the overlay may present the prompts as optional or reveal them progressively to keep the step light; unanswered prompts are simply stored as <code>null</code>. Example: <code>{ cue: "a notification popped up", precedingActivity: null, emotionalContext: "restless", unmetNeed: "wanted a break", story: "just one video" }</code>.</li>
+      <li><code>site.normalizedDomain</code> must match the domain matching and session lifecycle specs.</li>
+      <li><code>session.id</code> is enough to relate entry-log events to <code>session_started</code>. Do not add a separate <code>entryId</code>.</li>
+      <li><code>session.id</code> is required for all session-related events and <code>null</code> only for "log and leave" <code>craving_logged</code> events.</li>
+      <li><code>session.endReason</code> is <code>"attached_tab_left_domain"</code> when an attached distraction tab navigates outside its session domain. It is <code>null</code> for events that do not end a session and for timer-driven <code>session_expired</code> events.</li>
+      <li><code>timestamp</code>, <code>startedAt</code>, and <code>endedAt</code> use Unix epoch milliseconds in local storage and webhook payloads.</li>
+      <li>Session-related events keep <code>site</code> and <code>session</code> populated. For <code>session_started</code>, keep <code>reflection</code> and <code>tab</code> empty. <code>craving_logged</code> and <code>productive_session_logged</code> carry the user-entered entry data and include the same <code>session.id</code> as the related <code>session_started</code> event.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> Required Fields By Type</h2>
+    <p class="lead">"Required" means the field key must exist. Its value may be <code>null</code> only when this spec explicitly allows missing data for that event.</p>
+    <table>
+      <tbody><tr><th>eventType</th><th>Additional required fields</th></tr>
+      <tr><td><code>craving_logged</code></td><td><code>reflection.logNote</code>, <code>site</code>; distraction-session starts also include <code>session.id</code>, session timing fields, and completed RAIN fields including <code>reflection.nurtureIntention</code></td></tr>
+      <tr><td><code>productive_session_logged</code></td><td><code>reflection.logNote</code>, <code>site</code>, <code>session.id</code>, session timing fields</td></tr>
+      <tr><td><code>session_started</code></td><td><code>session.id</code>, <code>session.mode</code>, <code>session.scope</code>, <code>session.durationMinutes</code>, <code>session.startedAt</code></td></tr>
+      <tr><td><code>session_extended</code></td><td><code>session.id</code>, <code>session.durationMinutes</code>, <code>reflection.progress</code>; the user cannot extend with an empty progress note</td></tr>
+      <tr><td><code>session_ended</code></td><td><code>session.id</code>, <code>session.endedAt</code>, <code>session.endReason</code></td></tr>
+      <tr><td><code>session_expired</code></td><td><code>session.id</code>, <code>session.endedAt</code></td></tr>
+      <tr><td><code>productive_progress_logged</code></td><td><code>session.id</code>, <code>reflection.progress</code></td></tr>
+      <tr><td><code>tab_closed</code></td><td><code>session.id</code>, <code>tab.closeActionId</code>, <code>tab.closedTabs</code>; each closed tab object includes <code>id</code>, <code>title</code>, <code>url</code>, <code>result</code>, and <code>error</code></td></tr>
+    </tbody></table>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> Local Record</h2>
+    <p class="lead">Webhook delivery state is local metadata, not part of the webhook payload.</p>
+<pre>{
+  payload: { "...": "event payload above" },
+  delivery: {
+    eventStatus: "pending",
+    attemptCount: 0,
+    lastAttemptAt: null,
+    nextAttemptAt: null,
+    firstFailedAt: null,
+    discardAt: null,
+    lastError: null,
+    syncedAt: null
+  }
+}</pre>
+    <ul>
+      <li><code>eventStatus</code> may be <code>pending</code>, <code>retrying</code>, <code>synced</code>, or <code>discarded</code>. Use <code>retrying</code> instead of <code>on_retry</code> so the value names stay verb-like and consistent.</li>
+      <li>A failed POST keeps the same <code>eventId</code> and increments <code>attemptCount</code>.</li>
+      <li>A successful POST marks the local record <code>synced</code>; it does not immediately delete the only local copy.</li>
+      <li>Keep at most 1,000 synced local records. When the cap is exceeded, prune the oldest synced records first. Unsynced records are not pruned by this cap.</li>
+      <li>The webhook receiver should use <code>eventId</code> as the idempotency key: if retries send the same event more than once, n8n should recognize the repeated <code>eventId</code> and store/process it only once.</li>
+      <li>Retry unsynced events with spaced backoff: 5 minutes, 10 minutes, 30 minutes, 1 hour, 6 hours, then daily. Stop retrying when the event is one month old, mark it <code>discarded</code>, and keep the final error until local retention pruning removes the record. Discarded events stay hidden from normal user-facing UI.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span> Emission Rules</h2>
+    <ul>
+      <li>The background service worker owns event creation for session transitions, expiry, retry, and tab-close outcomes.</li>
+      <li>Content scripts send completed form/progress data to the background; they do not write event history directly.</li>
+      <li>All local event writes run through the same serialized background mutation queue as session state (see the session lifecycle spec), so concurrent event writes and retention pruning cannot clobber each other.</li>
+      <li><code>craving_logged</code> is emitted for "log and leave" and also before <code>session_started</code> when the user starts a distraction session. In the distraction-session case, <code>craving_logged</code> carries the full RAIN reflection and the same <code>session.id</code> as <code>session_started</code>.</li>
+      <li><code>productive_session_logged</code> is emitted before <code>session_started</code> when the user starts a productive session. It carries the productive entry note in <code>reflection.logNote</code> and the same <code>session.id</code> as <code>session_started</code>.</li>
+      <li>When an entry-log event and <code>session_started</code> are both needed, create both local records in the same background write flow before attempting webhook sync. This keeps the shared <code>session.id</code> available even if sync fails. Prefer storing the entry-log event first and <code>session_started</code> second so local history reads chronologically, but correctness depends on the shared <code>session.id</code>, not delivery order. The tradeoff is slightly more background logic: the code must avoid writing only one of the pair if validation or storage fails.</li>
+      <li>For productive expiry, <code>session_expired</code> is emitted when the timer reaches zero. If the user extends, emit only <code>session_extended</code> and include the required progress note on that event. Emit <code>productive_progress_logged</code> only when the user logs progress without extending.</li>
+      <li>When an attached distraction tab navigates outside its session domain, emit <code>session_ended</code> with <code>session.endReason: "attached_tab_left_domain"</code>. Do not emit <code>session_expired</code> or <code>tab_closed</code>, because the timer did not expire and the extension did not close the tab.</li>
+      <li>For distraction expiry, <code>session_expired</code> is emitted before the close attempt and <code>tab_closed</code> records the close action result.</li>
+      <li><code>tab_closed</code> is emitted once per close action. If one action affects multiple tabs, store them in <code>tab.closedTabs</code>. Each tab has its own <code>result</code> because one tab can close successfully while another close attempt fails.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span> Status</h2>
+    <p class="lead">Consolidated for Milestone 0. Ready to serve as the implementation contract for RainWall v2 event logging and webhook sync.</p>
+  </section>
+
+  <section id="user-comments">
+    <h2><span class="num">*</span> User Comments <span id="comment-count">3</span></h2>
+    <div class="empty" id="comments-empty" style="display: none;">No comments yet.</div>
+    <div id="comments-list"><div class="comment-item"><div class="ref">Required Fields By Type</div><div class="body">Are these fields always required to have information or could they be null also? I want to understand the document itself</div><div class="meta"><span>6/9/2026, 8:50:44 PM</span><button class="del">Delete</button></div></div><div class="comment-item"><div class="ref">it does not immediately delete the only local copy.</div><div class="body">I think we should have a maximum amount of "synced" records stored, something like 1000 after that older local records are removed, what do you think?</div><div class="meta"><span>6/9/2026, 8:53:47 PM</span><button class="del">Delete</button></div></div><div class="comment-item"><div class="ref">idempotency key</div><div class="body">What does this mean in this context? specially the word idemptency I don't understand</div><div class="meta"><span>6/9/2026, 8:54:44 PM</span><button class="del">Delete</button></div></div></div>
+  </section>
+</div>
+
+<div id="edit-toolbar" class="empty"><span id="save-status"></span></div>
+<button id="general-comment-btn" title="Add a general comment">Add comment</button>
+<button id="comment-btn" style="top: 3052.23px; left: 542.031px; display: none;">Comment</button>
+<div id="comment-pop" style="top: 3093.23px; left: 542.031px; display: none; position: absolute;">
+  <div class="quoted" id="comment-quoted"></div>
+  <textarea id="comment-input" placeholder="Write your comment..."></textarea>
+  <div class="row">
+    <button class="btn" id="comment-cancel">Cancel</button>
+    <button class="btn primary" id="comment-save">Add comment</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const filename = location.pathname.split('/').pop() || 'rainwall-v2-event-schema-spec.html';
+  const toolbar = document.getElementById('edit-toolbar');
+  const status = document.getElementById('save-status');
+  const commentBtn = document.getElementById('comment-btn');
+  const pop = document.getElementById('comment-pop');
+  const quoted = document.getElementById('comment-quoted');
+  const input = document.getElementById('comment-input');
+  const list = document.getElementById('comments-list');
+  const empty = document.getElementById('comments-empty');
+  const count = document.getElementById('comment-count');
+  let savedRange = null;
+  let savedText = '';
+  let saveTimer = null;
+
+  function insideCommentUI(node) {
+    return pop.contains(node) || commentBtn.contains(node) ||
+      document.getElementById('general-comment-btn').contains(node) ||
+      document.getElementById('user-comments').contains(node);
+  }
+
+  function markDirty() {
+    toolbar.classList.remove('empty');
+    status.textContent = 'Saving...';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveDocument, 500);
+  }
+
+  async function saveDocument() {
+    try {
+      const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const res = await fetch('/save/' + filename, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/html' },
+        body: html
+      });
+      status.textContent = res.ok ? 'Saved' : 'Save failed';
+    } catch (err) {
+      status.textContent = 'Autosave unavailable';
+    }
+  }
+
+  document.addEventListener('dblclick', function (e) {
+    if (insideCommentUI(e.target)) return;
+    const el = e.target.closest('p, li, td, th, h1, h2, h3, pre');
+    if (!el) return;
+    el.setAttribute('contenteditable', 'true');
+    el.focus();
+    function finish() {
+      el.removeAttribute('contenteditable');
+      el.removeEventListener('blur', finish);
+      el.removeEventListener('keydown', onKey);
+      markDirty();
+    }
+    function onKey(ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); el.blur(); }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); el.blur(); }
+    }
+    el.addEventListener('blur', finish);
+    el.addEventListener('keydown', onKey);
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute('contenteditable')) {
+      markDirty();
+    }
+  });
+
+  document.addEventListener('mouseup', function (e) {
+    if (insideCommentUI(e.target)) return;
+    setTimeout(function () {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) { commentBtn.style.display = 'none'; return; }
+      const text = sel.toString().trim();
+      if (!text) { commentBtn.style.display = 'none'; return; }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      savedRange = range.cloneRange();
+      savedText = text;
+      commentBtn.style.top = (window.scrollY + rect.top - 42) + 'px';
+      commentBtn.style.left = (window.scrollX + rect.left + rect.width / 2 - 45) + 'px';
+      commentBtn.style.display = 'block';
+    }, 0);
+  });
+
+  commentBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  commentBtn.addEventListener('click', function () {
+    quoted.textContent = '"' + savedText.slice(0, 240) + (savedText.length > 240 ? '...' : '') + '"';
+    input.value = '';
+    const rect = commentBtn.getBoundingClientRect();
+    pop.style.top = (window.scrollY + rect.bottom + 8) + 'px';
+    pop.style.left = Math.min(window.scrollX + rect.left, window.scrollX + window.innerWidth - 340) + 'px';
+    pop.style.display = 'block';
+    input.focus();
+  });
+
+  document.getElementById('general-comment-btn').addEventListener('click', function () {
+    savedRange = null;
+    savedText = 'General comment';
+    quoted.textContent = 'General comment';
+    input.value = '';
+    pop.style.position = 'fixed';
+    pop.style.left = '22px';
+    pop.style.top = 'auto';
+    pop.style.bottom = '76px';
+    pop.style.display = 'block';
+    input.focus();
+  });
+
+  document.getElementById('comment-cancel').addEventListener('click', function () {
+    pop.style.display = 'none';
+    pop.style.position = 'absolute';
+  });
+
+  document.getElementById('comment-save').addEventListener('click', function () {
+    const body = input.value.trim();
+    if (!body) return;
+    if (savedRange) {
+      const mark = document.createElement('mark');
+      mark.className = 'user-hl';
+      try {
+        savedRange.surroundContents(mark);
+      } catch (err) {}
+    }
+    const item = document.createElement('div');
+    item.className = 'comment-item';
+    item.innerHTML = '<div class="ref"></div><div class="body"></div><div class="meta"><span></span><button class="del">Delete</button></div>';
+    item.querySelector('.ref').textContent = savedText;
+    if (savedText === 'General comment') item.querySelector('.ref').classList.add('general');
+    item.querySelector('.body').textContent = body;
+    item.querySelector('.meta span').textContent = new Date().toLocaleString();
+    list.appendChild(item);
+    updateComments();
+    pop.style.display = 'none';
+    pop.style.position = 'absolute';
+    commentBtn.style.display = 'none';
+    markDirty();
+  });
+
+  list.addEventListener('click', function (e) {
+    if (!e.target.classList.contains('del')) return;
+    e.target.closest('.comment-item').remove();
+    updateComments();
+    markDirty();
+  });
+
+  function updateComments() {
+    const total = list.querySelectorAll('.comment-item').length;
+    count.textContent = total;
+    empty.style.display = total ? 'none' : 'block';
+  }
+
+  updateComments();
+})();
+</script>
+
+
+</body></html>
